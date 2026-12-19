@@ -62,3 +62,25 @@ drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at
   before update on public.profiles
   for each row execute function public.set_profile_updated_at();
+
+create table if not exists public.appointment_requests (
+  id bigint generated always as identity primary key,
+  full_name text not null check (char_length(btrim(full_name)) between 2 and 120),
+  phone text not null check (char_length(btrim(phone)) between 1 and 30),
+  email text check (email is null or char_length(email) <= 254),
+  service text not null check (service in ('Médecine générale', 'Soins dentaires', 'Prévention et suivi')),
+  preferred_date date not null,
+  preferred_time text not null check (preferred_time in ('Matin', 'Après-midi')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.appointment_requests enable row level security;
+
+revoke all on public.appointment_requests from public, anon, authenticated;
+grant insert on public.appointment_requests to anon, authenticated;
+
+drop policy if exists "Anyone can submit an appointment request" on public.appointment_requests;
+create policy "Anyone can submit an appointment request"
+  on public.appointment_requests for insert
+  to anon, authenticated
+  with check (true);

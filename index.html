@@ -131,6 +131,10 @@
     .appointment-panel p { margin: 0; color: #d0e0d7; }
     .appointment-panel .button { position: relative; z-index: 1; flex: 0 0 auto; background: white; color: var(--green-dark); }
     .appointment-panel .button:hover { background: #edf5ef; }
+    .appointment-card { margin-top: 20px; padding: 30px; border: 1px solid var(--line); border-radius: 13px; background: white; box-shadow: var(--shadow); }
+    .appointment-card h3 { margin-bottom: 5px; font-size: 1.2rem; }
+    .appointment-note { margin: 0 0 20px; color: var(--muted); font-size: .88rem; }
+    .appointment-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 
     .contact { background: white; }
     .contact-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 64px; }
@@ -159,13 +163,18 @@
     .account-form { display: grid; gap: 13px; }
     .form-field { display: grid; gap: 5px; }
     .form-field label { font-size: .81rem; font-weight: 650; }
-    .form-field input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #dce4dc; border-radius: 7px; background: white; color: var(--ink); font: inherit; font-size: .9rem; }
-    .form-field input:focus { outline: 3px solid rgba(35, 123, 97, .15); border-color: var(--green); }
+    .form-field input, .form-field select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #dce4dc; border-radius: 7px; background: white; color: var(--ink); font: inherit; font-size: .9rem; }
+    .form-field input:focus, .form-field select:focus { outline: 3px solid rgba(35, 123, 97, .15); border-color: var(--green); }
     .account-form .button { width: 100%; margin-top: 4px; }
     .account-message { min-height: 22px; margin: 14px 0 0; color: var(--muted); font-size: .84rem; }
     .account-message[data-status="error"] { color: #a63d35; }
     .account-message[data-status="success"] { color: var(--green-dark); }
     .account-message[data-status="warning"] { color: #8d5b22; }
+    .appointment-form .button { grid-column: 1 / -1; justify-self: start; }
+    .appointment-message { min-height: 22px; margin: 14px 0 0; color: var(--muted); font-size: .88rem; }
+    .appointment-message[data-status="error"] { color: #a63d35; }
+    .appointment-message[data-status="success"] { color: var(--green-dark); }
+    .appointment-message[data-status="warning"] { color: #8d5b22; }
     [hidden] { display: none !important; }
 
     footer { padding: 26px 0; background: #f7f8f2; color: var(--muted); font-size: .8rem; }
@@ -220,6 +229,9 @@
       .appointment-panel { align-items: flex-start; flex-direction: column; padding: 29px 24px; }
       .appointment-panel .button { min-height: 45px; }
       .appointment-panel::after { right: 9px; top: -75px; }
+      .appointment-card { padding: 23px 19px; }
+      .appointment-form { grid-template-columns: 1fr; }
+      .appointment-form .button { justify-self: stretch; }
       .map-placeholder { min-height: 250px; }
       .footer-inner { align-items: flex-start; flex-direction: column; gap: 8px; }
     }
@@ -252,7 +264,7 @@
         <a href="mailto:clinique@baobab.com">E-mail</a>
         <a href="#contact">Contact</a>
       </div>
-      <a class="button" href="#contact">Prendre rendez-vous
+      <a class="button" href="#rendez-vous">Prendre rendez-vous
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
     </nav>
@@ -364,16 +376,59 @@
       </div>
     </section>
 
-    <section class="appointment" aria-label="Prendre rendez-vous">
-      <div class="container appointment-panel">
-        <div>
-          <span class="eyebrow">Nous sommes là pour vous</span>
-          <h2>Votre santé commence par une conversation.</h2>
-          <p>Contactez notre équipe pour toute question ou demande de rendez-vous.</p>
+    <section class="appointment" id="rendez-vous" aria-label="Prendre rendez-vous">
+      <div class="container">
+        <div class="appointment-panel">
+          <div>
+            <span class="eyebrow">Nous sommes là pour vous</span>
+            <h2>Votre santé commence par une conversation.</h2>
+            <p>Choisissez le moyen qui vous convient pour demander un rendez-vous.</p>
+          </div>
+          <a class="button" href="#appointment-form">Remplir le formulaire
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
         </div>
-        <a class="button" href="#contact">Nous contacter
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
+        <div class="appointment-card" id="appointment-form">
+          <h3>Demander un rendez-vous</h3>
+          <p class="appointment-note">Votre demande sera enregistrée. Le rendez-vous sera confirmé après vérification des disponibilités.</p>
+          <form class="appointment-form" id="appointment-request-form">
+            <div class="form-field">
+              <label for="appointment-name">Nom complet *</label>
+              <input id="appointment-name" name="full_name" type="text" autocomplete="name" minlength="2" maxlength="120" required>
+            </div>
+            <div class="form-field">
+              <label for="appointment-phone">Téléphone *</label>
+              <input id="appointment-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required>
+            </div>
+            <div class="form-field">
+              <label for="appointment-email">Adresse e-mail (facultatif)</label>
+              <input id="appointment-email" name="email" type="email" autocomplete="email" maxlength="254">
+            </div>
+            <div class="form-field">
+              <label for="appointment-service">Motif du rendez-vous *</label>
+              <select id="appointment-service" name="service" required>
+                <option value="">Choisir un service</option>
+                <option value="Médecine générale">Médecine générale</option>
+                <option value="Soins dentaires">Soins dentaires</option>
+                <option value="Prévention et suivi">Prévention et suivi</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="appointment-date">Date souhaitée *</label>
+              <input id="appointment-date" name="preferred_date" type="date" required>
+            </div>
+            <div class="form-field">
+              <label for="appointment-time">Moment souhaité *</label>
+              <select id="appointment-time" name="preferred_time" required>
+                <option value="">Choisir un moment</option>
+                <option value="Matin">Matin</option>
+                <option value="Après-midi">Après-midi</option>
+              </select>
+            </div>
+            <button class="button" type="submit">Envoyer ma demande</button>
+          </form>
+          <p class="appointment-message" id="appointment-message" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </section>
 
@@ -493,12 +548,28 @@
     const accountMessage = document.getElementById("account-message");
     const signupForm = document.getElementById("signup-form");
     const loginForm = document.getElementById("login-form");
+    const appointmentForm = document.getElementById("appointment-request-form");
+    const appointmentMessage = document.getElementById("appointment-message");
+    const appointmentDate = document.getElementById("appointment-date");
     let supabaseClient;
 
     function showMessage(message, status = "") {
       accountMessage.textContent = message;
       accountMessage.dataset.status = status;
     }
+
+    function showAppointmentMessage(message, status = "") {
+      appointmentMessage.textContent = message;
+      appointmentMessage.dataset.status = status;
+    }
+
+    function setMinimumAppointmentDate() {
+      const localToday = new Date();
+      localToday.setMinutes(localToday.getMinutes() - localToday.getTimezoneOffset());
+      appointmentDate.min = localToday.toISOString().slice(0, 10);
+    }
+
+    setMinimumAppointmentDate();
 
     function setMode(mode) {
       const signup = mode === "signup";
@@ -540,12 +611,48 @@
 
     if (!SUPABASE_URL.startsWith("https://") || SUPABASE_ANON_KEY.startsWith("YOUR_")) {
       showMessage("Pour activer l’espace client, complète l’URL du projet et la clé publique dans supabase-config.js.", "warning");
+      showAppointmentMessage("Le formulaire de rendez-vous n’est pas encore configuré. Contactez-nous par e-mail ou téléphone.", "warning");
       for (const form of [signupForm, loginForm]) {
         form.querySelector('button[type="submit"]').disabled = true;
       }
+      appointmentForm.querySelector('button[type="submit"]').disabled = true;
     } else {
       const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
       supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      appointmentForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const values = new FormData(appointmentForm);
+        const submitButton = appointmentForm.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        showAppointmentMessage("Envoi de votre demande…");
+
+        try {
+          const { error } = await supabaseClient
+            .from("appointment_requests")
+            .insert({
+              full_name: values.get("full_name").trim(),
+              phone: values.get("phone").trim(),
+              email: values.get("email").trim() || null,
+              service: values.get("service"),
+              preferred_date: values.get("preferred_date"),
+              preferred_time: values.get("preferred_time")
+            });
+          if (error) {
+            showAppointmentMessage("Impossible d’envoyer votre demande pour le moment. Réessayez ou contactez-nous directement.", "error");
+            console.error("Appointment request failed:", error.message);
+            return;
+          }
+          appointmentForm.reset();
+          setMinimumAppointmentDate();
+          showAppointmentMessage("Votre demande a bien été envoyée. Notre équipe vous contactera pour confirmer le rendez-vous.", "success");
+        } catch (error) {
+          showAppointmentMessage("Envoi impossible. Vérifiez votre connexion puis réessayez.", "error");
+          console.error("Appointment request failed:", error);
+        } finally {
+          submitButton.disabled = false;
+        }
+      });
 
       signupForm.addEventListener("submit", async (event) => {
         event.preventDefault();
