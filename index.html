@@ -103,6 +103,13 @@
     .service-icon svg { width: 24px; height: 24px; }
     .service-card h3 { margin-bottom: 8px; font-size: 1.08rem; }
     .service-card p { margin-bottom: 15px; color: var(--muted); font-size: .9rem; }
+    .service-meta { display: flex; flex-wrap: wrap; gap: 7px 14px; margin: 15px 0 0; color: var(--green-dark); font-size: .82rem; font-weight: 700; }
+    .practitioner-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 24px; padding: 0; margin: 28px 0 0; list-style: none; }
+    .practitioner-heading { margin-top: 42px; }
+    .practitioner-list li { padding: 15px 17px; border: 1px solid var(--line); border-radius: 9px; background: white; }
+    .practitioner-list strong, .practitioner-list span { display: block; }
+    .practitioner-list span { margin-top: 3px; color: var(--muted); font-size: .84rem; }
+    .catalog-message { min-height: 22px; margin: 18px 0 0; color: var(--muted); font-size: .88rem; }
     .text-link { display: inline-flex; align-items: center; gap: 8px; color: var(--green); font-size: .86rem; font-weight: 700; }
     .text-link svg { width: 15px; height: 15px; transition: transform .2s; }
     .text-link:hover svg { transform: translateX(3px); }
@@ -219,6 +226,7 @@
       .section-heading { margin-bottom: 28px; }
       .service-grid { grid-template-columns: 1fr; gap: 12px; }
       .service-card { padding: 22px; }
+      .practitioner-list { grid-template-columns: 1fr; }
       .about-grid, .contact-grid { grid-template-columns: 1fr; gap: 28px; }
       .account-grid { grid-template-columns: 1fr; gap: 23px; }
       .account-card { padding: 23px 19px; }
@@ -332,26 +340,10 @@
           <h2>Des soins pensés pour vous</h2>
           <p>Une prise en charge attentive pour répondre à vos besoins de santé, dans un même lieu.</p>
         </div>
-        <div class="service-grid">
-          <article class="service-card">
-            <span class="service-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 8v7m-3.5-3.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-            <h3>Médecine générale</h3>
-            <p>Consultations, suivi de santé et conseils adaptés à chaque âge de la vie.</p>
-            <a class="text-link" href="#contact">En savoir plus <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          </article>
-          <article class="service-card">
-            <span class="service-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4c2.5 0 3 1.5 5 1.5S14.5 4 17 4c2 0 3 2 3 4 0 5-3 12-5 12-1.6 0-1.7-5-3-5s-1.4 5-3 5C7 20 4 13 4 8c0-2 1-4 3-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 9h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
-            <h3>Soins dentaires</h3>
-            <p>Prévention et soins bucco-dentaires pour préserver votre sourire durablement.</p>
-            <a class="text-link" href="#contact">En savoir plus <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          </article>
-          <article class="service-card">
-            <span class="service-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="7" r="1.5" fill="currentColor"/></svg></span>
-            <h3>Prévention &amp; suivi</h3>
-            <p>Un accompagnement régulier et des conseils pour prendre soin de votre santé.</p>
-            <a class="text-link" href="#contact">En savoir plus <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          </article>
-        </div>
+        <div class="service-grid" id="service-catalog" aria-live="polite"></div>
+        <h3 class="practitioner-heading">Nos praticiens</h3>
+        <ul class="practitioner-list" id="practitioner-list" aria-live="polite"></ul>
+        <p class="catalog-message" id="catalog-message" role="status" aria-live="polite"></p>
       </div>
     </section>
 
@@ -390,42 +382,21 @@
         </div>
         <div class="appointment-card" id="appointment-form">
           <h3>Demander un rendez-vous</h3>
-          <p class="appointment-note">Votre demande sera enregistrée. Le rendez-vous sera confirmé après vérification des disponibilités.</p>
+          <p class="appointment-note">Connectez-vous, complétez votre profil et donnez votre consentement avant de réserver. Un acompte de 30 % sera demandé pour confirmer le rendez-vous; l’intégration des moyens de paiement reste à configurer.</p>
           <form class="appointment-form" id="appointment-request-form">
             <div class="form-field">
-              <label for="appointment-name">Nom complet *</label>
-              <input id="appointment-name" name="full_name" type="text" autocomplete="name" minlength="2" maxlength="120" required>
-            </div>
-            <div class="form-field">
-              <label for="appointment-phone">Téléphone *</label>
-              <input id="appointment-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required>
-            </div>
-            <div class="form-field">
-              <label for="appointment-email">Adresse e-mail (facultatif)</label>
-              <input id="appointment-email" name="email" type="email" autocomplete="email" maxlength="254">
-            </div>
-            <div class="form-field">
-              <label for="appointment-service">Motif du rendez-vous *</label>
+              <label for="appointment-service">Consultation *</label>
               <select id="appointment-service" name="service" required>
-                <option value="">Choisir un service</option>
-                <option value="Médecine générale">Médecine générale</option>
-                <option value="Soins dentaires">Soins dentaires</option>
-                <option value="Prévention et suivi">Prévention et suivi</option>
+                <option value="">Choisir une consultation</option>
               </select>
             </div>
             <div class="form-field">
-              <label for="appointment-date">Date souhaitée *</label>
-              <input id="appointment-date" name="preferred_date" type="date" required>
-            </div>
-            <div class="form-field">
-              <label for="appointment-time">Moment souhaité *</label>
-              <select id="appointment-time" name="preferred_time" required>
-                <option value="">Choisir un moment</option>
-                <option value="Matin">Matin</option>
-                <option value="Après-midi">Après-midi</option>
+              <label for="appointment-slot">Praticien et créneau disponible *</label>
+              <select id="appointment-slot" name="slot_id" required disabled>
+                <option value="">Choisissez d’abord une consultation</option>
               </select>
             </div>
-            <button class="button" type="submit">Envoyer ma demande</button>
+            <button class="button" type="submit">Réserver et voir l’acompte</button>
           </form>
           <p class="appointment-message" id="appointment-message" role="status" aria-live="polite"></p>
         </div>
@@ -534,7 +505,7 @@
   <footer>
     <div class="container footer-inner">
       <p>© <span id="year">2026</span> Clinique Baobab. Tous droits réservés.</p>
-      <p>Votre santé, notre priorité à <a href="#accueil">Dakar</a>.</p>
+      <p>Votre santé, notre priorité à <a href="#accueil">Dakar</a> · <a href="./dashboard.html">Espace personnel</a> · <a href="./DATA-PROTECTION.md">Données personnelles</a>.</p>
     </div>
   </footer>
   <script>
@@ -550,7 +521,37 @@
     const loginForm = document.getElementById("login-form");
     const appointmentForm = document.getElementById("appointment-request-form");
     const appointmentMessage = document.getElementById("appointment-message");
-    const appointmentDate = document.getElementById("appointment-date");
+    const serviceCatalog = document.getElementById("service-catalog");
+    const practitionerList = document.getElementById("practitioner-list");
+    const catalogMessage = document.getElementById("catalog-message");
+    const appointmentServiceSelect = document.getElementById("appointment-service");
+    const appointmentSlotSelect = document.getElementById("appointment-slot");
+    const publicServices = [
+      { id: "medecine-generale", name: "Consultation de médecine générale", department: "médecine", duration_minutes: 20, price_fcfa: 10000 },
+      { id: "pediatrie", name: "Consultation de pédiatrie", department: "médecine", duration_minutes: 20, price_fcfa: 12000 },
+      { id: "gynecologie", name: "Consultation de gynécologie", department: "médecine", duration_minutes: 30, price_fcfa: 15000 },
+      { id: "cardiologie", name: "Consultation de cardiologie", department: "médecine", duration_minutes: 30, price_fcfa: 20000 },
+      { id: "suivi-diabete", name: "Suivi du diabète", department: "médecine", duration_minutes: 20, price_fcfa: 12000 },
+      { id: "certificat-medical", name: "Certificat médical", department: "médecine", duration_minutes: 10, price_fcfa: 5000 },
+      { id: "consultation-dentaire", name: "Consultation dentaire", department: "dentaire", duration_minutes: 20, price_fcfa: 8000 },
+      { id: "detartrage", name: "Détartrage", department: "dentaire", duration_minutes: 30, price_fcfa: 15000 },
+      { id: "soin-carie", name: "Soin d’une carie", department: "dentaire", duration_minutes: 30, price_fcfa: 25000 },
+      { id: "extraction-dent", name: "Extraction d’une dent", department: "dentaire", duration_minutes: 30, price_fcfa: 20000 }
+    ];
+    const publicPractitioners = [
+      { id: "moussa-sarr", full_name: "Dr Moussa Sarr", specialty: "Médecine générale", department: "médecine" },
+      { id: "aissatou-ba", full_name: "Dr Aïssatou Ba", specialty: "Médecine générale", department: "médecine" },
+      { id: "cheikh-mbaye", full_name: "Dr Cheikh Mbaye", specialty: "Médecine générale", department: "médecine" },
+      { id: "ndeye-thiam", full_name: "Dr Ndèye Thiam", specialty: "Médecine générale", department: "médecine" },
+      { id: "mariama-sow", full_name: "Dr Mariama Sow", specialty: "Pédiatrie", department: "médecine" },
+      { id: "ousmane-gueye", full_name: "Dr Ousmane Gueye", specialty: "Pédiatrie", department: "médecine" },
+      { id: "khady-faye", full_name: "Dr Khady Faye", specialty: "Gynécologie", department: "médecine" },
+      { id: "abdoulaye-cisse", full_name: "Dr Abdoulaye Cissé", specialty: "Cardiologie", department: "médecine" },
+      { id: "fatou-diallo", full_name: "Dr Fatou Diallo", specialty: "Service dentaire", department: "dentaire" },
+      { id: "mamadou-kane", full_name: "Dr Mamadou Kane", specialty: "Service dentaire", department: "dentaire" },
+      { id: "rokhaya-seck", full_name: "Dr Rokhaya Seck", specialty: "Service dentaire", department: "dentaire" },
+      { id: "ibrahima-ndour", full_name: "Dr Ibrahima Ndour", specialty: "Service dentaire", department: "dentaire" }
+    ];
     let supabaseClient;
 
     function showMessage(message, status = "") {
@@ -563,13 +564,56 @@
       appointmentMessage.dataset.status = status;
     }
 
-    function setMinimumAppointmentDate() {
-      const localToday = new Date();
-      localToday.setMinutes(localToday.getMinutes() - localToday.getTimezoneOffset());
-      appointmentDate.min = localToday.toISOString().slice(0, 10);
+    function renderCatalog(services, practitioners) {
+      serviceCatalog.replaceChildren();
+      practitionerList.replaceChildren();
+
+      for (const service of services) {
+        const card = document.createElement("article");
+        card.className = "service-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = service.name;
+        const department = document.createElement("p");
+        department.textContent = service.department === "dentaire" ? "Service dentaire" : "Service médecine";
+        const details = document.createElement("p");
+        details.className = "service-meta";
+        const duration = document.createElement("span");
+        duration.textContent = `${service.duration_minutes} min`;
+        const price = document.createElement("span");
+        price.textContent = `${new Intl.NumberFormat("fr-FR").format(service.price_fcfa)} FCFA`;
+        details.append(duration, price);
+        card.append(heading, department, details);
+        serviceCatalog.append(card);
+      }
+
+      for (const practitioner of practitioners) {
+        const item = document.createElement("li");
+        const name = document.createElement("strong");
+        name.textContent = practitioner.full_name;
+        const specialty = document.createElement("span");
+        specialty.textContent = practitioner.specialty;
+        item.append(name, specialty);
+        practitionerList.append(item);
+      }
     }
 
-    setMinimumAppointmentDate();
+    function populateServiceOptions(services) {
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choisir une consultation";
+      appointmentServiceSelect.replaceChildren(placeholder);
+
+      for (const service of services) {
+        const option = document.createElement("option");
+        option.value = service.id;
+        option.textContent = `${service.name} — ${new Intl.NumberFormat("fr-FR").format(service.price_fcfa)} FCFA`;
+        appointmentServiceSelect.append(option);
+      }
+    }
+
+    renderCatalog(publicServices, publicPractitioners);
+    populateServiceOptions(publicServices);
 
     function setMode(mode) {
       const signup = mode === "signup";
@@ -617,35 +661,122 @@
       }
       appointmentForm.querySelector('button[type="submit"]').disabled = true;
     } else {
-      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-      supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      try {
+        const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+        supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (error) {
+        catalogMessage.textContent = "Le catalogue est affiché, mais la connexion au service de réservation est indisponible.";
+        showAppointmentMessage("La réservation en ligne est temporairement indisponible. Réessayez plus tard ou contactez la clinique.", "warning");
+        appointmentForm.querySelector('button[type="submit"]').disabled = true;
+        for (const form of [signupForm, loginForm]) {
+          form.querySelector('button[type="submit"]').disabled = true;
+        }
+        console.error("Supabase client load failed:", error);
+      }
+
+      if (supabaseClient) {
+      const [serviceResult, practitionerResult] = await Promise.all([
+        supabaseClient.from("service_catalog").select("id, name, department, duration_minutes, price_fcfa").eq("active", true).order("department").order("name"),
+        supabaseClient.from("practitioner_directory").select("id, full_name, specialty, department").eq("active", true).order("department").order("full_name")
+      ]);
+      if (serviceResult.error || practitionerResult.error) {
+        catalogMessage.textContent = "Le catalogue affiché utilise les informations du site; sa synchronisation avec la base de données a échoué.";
+        console.error("Public catalog load failed:", serviceResult.error?.message, practitionerResult.error?.message);
+      } else {
+        renderCatalog(serviceResult.data, practitionerResult.data);
+        populateServiceOptions(serviceResult.data);
+      }
+
+      const loadAppointmentSlots = async () => {
+        const serviceId = appointmentServiceSelect.value;
+        appointmentSlotSelect.replaceChildren(new Option(
+          serviceId ? "Chargement des créneaux…" : "Choisissez d’abord une consultation",
+          ""
+        ));
+        appointmentSlotSelect.disabled = true;
+        if (!serviceId) return;
+
+        const { data: slots, error: slotsError } = await supabaseClient.rpc("get_available_appointment_slots", {
+          target_service_id: serviceId
+        });
+        if (slotsError) {
+          appointmentSlotSelect.replaceChildren(new Option("Créneaux indisponibles", ""));
+          showAppointmentMessage("Impossible de charger les créneaux. Réessayez.", "error");
+          console.error("Appointment slots load failed:", slotsError.message);
+          return;
+        }
+        appointmentSlotSelect.replaceChildren(new Option(
+          slots.length ? "Choisir un créneau" : "Aucun créneau disponible",
+          ""
+        ));
+        for (const slot of slots) {
+          const option = new Option(
+            `${slot.practitioner_name} · ${new Intl.DateTimeFormat("fr-FR", {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: "Africa/Dakar"
+            }).format(new Date(slot.starts_at))}`,
+            String(slot.slot_id)
+          );
+          appointmentSlotSelect.append(option);
+        }
+        appointmentSlotSelect.disabled = !slots.length;
+        showAppointmentMessage(slots.length ? "" : "Aucun créneau disponible pour cette consultation.", slots.length ? "" : "warning");
+      };
+      appointmentServiceSelect.addEventListener("change", loadAppointmentSlots);
 
       appointmentForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         const values = new FormData(appointmentForm);
         const submitButton = appointmentForm.querySelector('button[type="submit"]');
         submitButton.disabled = true;
-        showAppointmentMessage("Envoi de votre demande…");
+        showAppointmentMessage("Vérification de votre compte et réservation du créneau…");
 
         try {
-          const { error } = await supabaseClient
-            .from("appointment_requests")
-            .insert({
-              full_name: values.get("full_name").trim(),
-              phone: values.get("phone").trim(),
-              email: values.get("email").trim() || null,
-              service: values.get("service"),
-              preferred_date: values.get("preferred_date"),
-              preferred_time: values.get("preferred_time")
-            });
-          if (error) {
-            showAppointmentMessage("Impossible d’envoyer votre demande pour le moment. Réessayez ou contactez-nous directement.", "error");
-            console.error("Appointment request failed:", error.message);
+          const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+          if (userError) {
+            showAppointmentMessage("Impossible de vérifier votre compte. Reconnectez-vous puis réessayez.", "error");
+            console.error("Appointment user lookup failed:", userError.message);
             return;
           }
-          appointmentForm.reset();
-          setMinimumAppointmentDate();
-          showAppointmentMessage("Votre demande a bien été envoyée. Notre équipe vous contactera pour confirmer le rendez-vous.", "success");
+          if (!user) {
+            showAppointmentMessage("Connectez-vous dans l’espace client avant d’envoyer une demande.", "warning");
+            return;
+          }
+
+          const { data: consents, error: consentError } = await supabaseClient
+            .from("patient_consents")
+            .select("id")
+            .eq("patient_id", user.id)
+            .is("withdrawn_at", null)
+            .limit(1);
+          if (consentError) {
+            showAppointmentMessage("Impossible de vérifier votre consentement. Réessayez.", "error");
+            console.error("Appointment consent lookup failed:", consentError.message);
+            return;
+          }
+          if (!consents.length) {
+            showAppointmentMessage("Avant de réserver, connectez-vous à votre espace personnel et donnez votre consentement aux données de santé.", "warning");
+            return;
+          }
+
+          const { data: booking, error: bookingError } = await supabaseClient.rpc("book_appointment", {
+            target_service_id: values.get("service"),
+            target_slot_id: Number(values.get("slot_id"))
+          });
+          if (bookingError) {
+            showAppointmentMessage("Impossible de réserver ce créneau. Vérifiez votre profil et réessayez.", "error");
+            console.error("Appointment booking failed:", bookingError.message);
+            return;
+          }
+          const appointment = booking[0];
+          const deposit = new Intl.NumberFormat("fr-FR").format(appointment.deposit_due_fcfa);
+          appointmentSlotSelect.value = "";
+          await loadAppointmentSlots();
+          showAppointmentMessage(
+            `Créneau retenu temporairement. Acompte à verser : ${deposit} FCFA. Le paiement en ligne n’est pas encore activé : ce rendez-vous n’est pas confirmé et le créneau sera libéré après 15 minutes sans paiement.`,
+            "warning"
+          );
         } catch (error) {
           showAppointmentMessage("Envoi impossible. Vérifiez votre connexion puis réessayez.", "error");
           console.error("Appointment request failed:", error);
@@ -653,6 +784,7 @@
           submitButton.disabled = false;
         }
       });
+      }
 
       signupForm.addEventListener("submit", async (event) => {
         event.preventDefault();
