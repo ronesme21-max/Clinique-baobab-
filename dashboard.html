@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#237b61">
+  <title>Mon espace — Clinique Baobab</title>
+  <style>
+    :root { color-scheme: light; --green: #237b61; --green-dark: #185b49; --ink: #20302b; --muted: #68756f; --line: #dce5de; --surface: #fff; --page: #f5f7f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+    a { color: var(--green-dark); }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px max(22px, calc((100% - 1080px) / 2)); background: var(--surface); border-bottom: 1px solid var(--line); }
+    header a { font-weight: 750; text-decoration: none; }
+    main { width: min(100% - 32px, 920px); margin: 38px auto; }
+    .card { padding: clamp(20px, 4vw, 34px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 8px 26px rgb(23 53 39 / 6%); }
+    h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.2rem); }
+    h2 { margin: 26px 0 12px; font-size: 1.25rem; }
+    p { color: var(--muted); }
+    form, .stack { display: grid; gap: 14px; }
+    label { display: grid; gap: 6px; font-size: .9rem; font-weight: 650; }
+    input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #cbd7ce; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+    input[type="checkbox"] { width: 18px; min-width: 18px; margin: 3px 4px 0 0; }
+    textarea { min-height: 100px; resize: vertical; }
+    button, .button { min-height: 43px; padding: 9px 15px; border: 0; border-radius: 8px; background: var(--green); color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+    button.secondary, .button.secondary { border: 1px solid var(--line); background: white; color: var(--green-dark); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .toolbar, .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .message { min-height: 1.5em; margin: 12px 0 0; }
+    .message[data-status="error"] { color: #a63d35; }
+    .message[data-status="success"] { color: var(--green-dark); }
+    .message[data-status="warning"] { color: #8d5b22; }
+    .list { display: grid; gap: 12px; padding: 0; list-style: none; }
+    .list-item { padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+    .list-item h3 { margin: 0 0 5px; font-size: 1rem; }
+    .list-item p { margin: 4px 0; font-size: .9rem; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .metric { padding: 16px; border-radius: 10px; background: #edf5ef; }
+    .metric strong, .metric span { display: block; }
+    .metric span { color: var(--muted); font-size: .85rem; }
+    .muted { color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { font-size: .85rem; }
+    .consent-note { padding: 14px; border-left: 4px solid var(--green); background: #edf5ef; }
+    [hidden] { display: none !important; }
+    @media (max-width: 580px) {
+      header { padding-inline: 16px; }
+      main { margin-top: 20px; }
+      .row-actions button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./index.html">Clinique Baobab · Accueil</a>
+    <button class="secondary" id="logout-button" type="button" hidden>Se déconnecter</button>
+  </header>
+  <main>
+    <section class="card" id="login-card">
+      <h1>Connexion à votre espace</h1>
+      <p>Connectez-vous avec votre compte Clinique Baobab.</p>
+      <form id="login-form">
+        <label for="email">Adresse e-mail
+          <input id="email" name="email" type="email" autocomplete="username" required>
+        </label>
+        <label for="password">Mot de passe
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit">Me connecter</button>
+      </form>
+      <p class="message" id="login-message" role="status" aria-live="polite"></p>
+      <p class="muted">Pas encore de compte ? <a href="./index.html#espace-client">Créer un compte patient</a>.</p>
+    </section>
+
+    <section class="card" id="dashboard-card" hidden>
+      <div class="toolbar">
+        <div>
+          <h1 id="dashboard-title">Mon espace</h1>
+          <p id="dashboard-description"></p>
+        </div>
+      </div>
+      <p class="message" id="dashboard-message" role="status" aria-live="polite"></p>
+      <div id="dashboard-content"></div>
+      <p class="consent-note">Pour protéger les données de santé, n’ajoutez aucune information médicale au site tant que le consentement du patient n’a pas été enregistré.</p>
+    </section>
+  </main>
+  <script type="module">
+    import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-config.js";
+
+    const loginCard = document.getElementById("login-card");
+    const dashboardCard = document.getElementById("dashboard-card");
+    const loginMessage = document.getElementById("login-message");
+    const dashboardMessage = document.getElementById("dashboard-message");
+    const dashboardContent = document.getElementById("dashboard-content");
+    const logoutButton = document.getElementById("logout-button");
+    let supabaseClient;
+
+    function setMessage(element, message, status = "") {
+      element.textContent = message;
+      element.dataset.status = status;
+    }
+
+    function makeElement(tag, text, className = "") {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+
+    function makeListItem(title, details) {
+      const item = document.createElement("li");
+      item.className = "list-item";
+      item.append(makeElement("h3", title));
+      for (const detail of details) item.append(makeElement("p", detail));
+      return item;
+    }
+
+    function formatDate(value) {
+      if (!value) return "Horaire à confirmer";
+      return new Intl.DateTimeFormat("fr-FR", {
+        dateStyle: "long",
+        timeStyle: "short",
+        timeZone: "Africa/Dakar"
+      }).format(new Date(value));
+    }
+
+    async function loadMedicalHistorySection(user) {
+      const { data: consents, error: consentError } = await supabaseClient
+        .from("patient_medical_history_consents")
+        .select("id, policy_version, consented_at, withdrawn_at")
+        .eq("patient_id", user.id)
+        .order("consented_at", { ascending: false });
+      if (consentError) {
+        setMessage(dashboardMessage, "Impossible de vérifier l’accord relatif aux antécédents médicaux.", "error");
+        console.error("Medical history consent load failed:", consentError.message);
+        return;
+      }
+
+      const { data: historyRows, error: historyError } = await supabaseClient.rpc("get_own_medical_history");
+      if (historyError) {
+        setMessage(dashboardMessage, "Impossible de charger vos antécédents médicaux.", "error");
+        console.error("Patient medical history load failed:", historyError.message);
+        return;
+      }
+
+      const activeConsent = consents.find((consent) => !consent.withdrawn_at);
+      const history = historyRows?.[0];
+      dashboardContent.append(makeElement("h2", "Mes antécédents médicaux"));
+      dashboardContent.append(makeElement(
+        "p",
+        "Ces informations sont facultatives et servent au suivi médical. Seul le praticien qui vous suit peut les consulter; chaque accès est journalisé."
+      ));
+
+      const fields = [
+        ["allergies", "Allergies et réactions connues"],
+        ["dietary_restrictions", "Restrictions alimentaires"],
+        ["conditions", "Pathologies et problèmes de santé connus"],
+        ["current_medications", "Médicaments et traitements en cours"],
+        ["relevant_history", "Antécédents médicaux ou chirurgicaux pertinents"],
+        ["other_information", "Autres informations utiles au suivi"]
+      ];
+
+      if (history && !activeConsent) {
+        for (const [key, label] of fields) {
+          if (history[key]) dashboardContent.append(makeListItem(label, [history[key]]));
+        }
+      }
+
+      if (!activeConsent) {
+        const consentForm = document.createElement("form");
+        consentForm.className = "stack";
+        const consentLabel = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.required = true;
+        consentLabel.append(
+          checkbox,
+          document.createTextNode(
+            "Je consens explicitement à la collecte et à l’utilisation de mes antécédents médicaux et informations personnelles associées, uniquement pour assurer mon suivi et mes soins par la clinique. Je comprends que je peux retirer cet accord à tout moment."
+          )
+        );
+        const consentButton = makeElement("button", "Donner mon accord pour le suivi médical");
+        consentButton.type = "submit";
+        consentForm.append(consentLabel, consentButton);
+        consentForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          consentButton.disabled = true;
+          const { error: grantError } = await supabaseClient.rpc("grant_medical_history_consent");
+          if (grantError) {
+            consentButton.disabled = false;
+            setMessage(dashboardMessage, "Votre accord n’a pas pu être enregistré.", "error");
+            console.error("Medical history consent grant failed:", grantError.message);
+            return;
+          }
+          await loadDashboard(user);
+          setMessage(dashboardMessage, "Votre accord pour le suivi médical a été enregistré.", "success");
+        });
+        dashboardContent.append(consentForm);
+      } else {
+        dashboardContent.append(makeElement(
+          "p",
+          `Accord ${activeConsent.policy_version} enregistré le ${formatDate(activeConsent.consented_at)}.`
+        ));
+        const historyForm = document.createElement("form");
+        historyForm.className = "stack";
+        const controls = new Map();
+        for (const [key, labelText] of fields) {
+          const label = document.createElement("label");
+          label.append(document.createTextNode(labelText));
+          const textarea = document.createElement("textarea");
+          textarea.name = key;
+          textarea.maxLength = 5000;
+          textarea.value = history?.[key] ?? "";
+          label.append(textarea);
+          historyForm.append(label);
+          controls.set(key, textarea);
+        }
+        const saveButton = makeElement("button", "Enregistrer mes antécédents");
+        saveButton.type = "submit";
+        historyForm.append(saveButton);
+        historyForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          saveButton.disabled = true;
+          const args = Object.fromEntries([...controls].map(([key, control]) => [key, control.value.trim()]));
+          const { error: saveError } = await supabaseClient.rpc("save_own_medical_history", {
+            allergies: args.allergies,
+            dietary_restrictions: args.dietary_restrictions,
+            conditions: args.conditions,
+            current_medications: args.current_medications,
+            relevant_history: args.relevant_history,
+            other_information: args.other_information
+          });
+          if (saveError) {
+            saveButton.disabled = false;
+            setMessage(dashboardMessage, "Vos antécédents n’ont pas pu être enregistrés.", "error");
+            console.error("Patient medical history save failed:", saveError.message);
+            return;
+          }
+          setMessage(dashboardMessage, "Vos antécédents médicaux ont été enregistrés.", "success");
+          await loadDashboard(user);
+        });
+        dashboardContent.append(historyForm);
+
+        const withdrawButton = makeElement("button", "Retirer mon accord pour les antécédents", "secondary");
+        withdrawButton.type = "button";
+        withdrawButton.addEventListener("click", async () => {
+          withdrawButton.disabled = true;
+          const { error: withdrawError } = await supabaseClient.rpc("withdraw_medical_history_consent", {
+            consent_id: activeConsent.id
+          });
+          if (withdrawError) {
+            withdrawButton.disabled = false;
+            setMessage(dashboardMessage, "Le retrait de votre accord a échoué.", "error");
+            console.error("Medical history consent withdrawal failed:", withdrawError.message);
+            return;
+          }
+          await loadDashboard(user);
+          setMessage(dashboardMessage, "Votre accord a été retiré; les praticiens ne peuvent plus consulter ces antécédents.", "success");
+        });
+        dashboardContent.append(withdrawButton);
+      }
+    }
+
+    async function loadClientDashboard(user) {
+      const { data, error } = await supabaseClient
+        .from("appointment_requests")
+        .select("id, service, preferred_date, preferred_time, status, requested_at, deposit_due_fcfa, deposit_paid, refund_status")
+        .eq("user_id", user.id)
+        .order("preferred_date", { ascending: true });
+
+      if (error) {
+        setMessage(dashboardMessage, "Impossible de charger vos rendez-vous. Réessayez.", "error");
+        console.error("Patient appointments load failed:", error.message);
+        return;
+      }
+
+      const heading = makeElement("h2", "Mes rendez-vous");
+      const list = document.createElement("ul");
+      list.className = "list";
+      for (const appointment of data) {
+        list.append(makeListItem(
+          appointment.service,
+          [
+            formatDate(appointment.requested_at),
+            `Statut : ${appointment.status}`,
+            `Acompte : ${new Intl.NumberFormat("fr-FR").format(appointment.deposit_due_fcfa)} FCFA · ${appointment.deposit_paid ? "payé" : "en attente"}`
+          ]
+        ));
+        if (["pending", "confirmed"].includes(appointment.status)) {
+          const item = list.lastElementChild;
+          const cancelButton = makeElement("button", "Annuler le rendez-vous", "secondary");
+          cancelButton.type = "button";
+          cancelButton.addEventListener("click", async () => {
+            cancelButton.disabled = true;
+            const { error: cancelError } = await supabaseClient.rpc("cancel_own_appointment", {
+              target_appointment_id: appointment.id
+            });
+            if (cancelError) {
+              cancelButton.disabled = false;
+              setMessage(dashboardMessage, "L’annulation du rendez-vous a échoué.", "error");
+              console.error("Patient appointment cancellation failed:", cancelError.message);
+              return;
+            }
+            await loadDashboard(user);
+            setMessage(
+              dashboardMessage,
+              appointment.deposit_paid
+                ? "Rendez-vous annulé. Le remboursement de l’acompte doit être traité par la clinique."
+                : "Rendez-vous annulé.",
+              "success"
+            );
+          });
+          item.append(cancelButton);
+        }
+      }
+      dashboardContent.append(heading);
+      if (data.length) dashboardContent.append(list);
+      else dashboardContent.append(makeElement("p", "Aucun rendez-vous enregistré sur ce compte."));
+
+      const { data: consents, error: consentError } = await supabaseClient
+        .from("patient_consents")
+        .select("id, policy_version, consented_at, withdrawn_at")
+        .eq("patient_id", user.id)
+        .order("consented_at", { ascending: false });
+      if (consentError) {
+        setMessage(dashboardMessage, "Impossible de vérifier le consentement aux données de santé.", "error");
+        console.error("Patient consent load failed:", consentError.message);
+        return;
+      }
+
+      const activeConsent = consents.find((consent) => !consent.withdrawn_at);
+      dashboardContent.append(makeElement("h2", "Données de santé et consentement"));
+      if (activeConsent) {
+        dashboardContent.append(makeElement("p", `Consentement ${activeConsent.policy_version} enregistré le ${formatDate(activeConsent.consented_at)}.`));
+        const withdrawButton = makeElement("button", "Retirer mon consentement", "secondary");
+        withdrawButton.type = "button";
+        withdrawButton.addEventListener("click", async () => {
+          withdrawButton.disabled = true;
+          const { error: withdrawError } = await supabaseClient.rpc("withdraw_patient_consent", {
+            consent_id: activeConsent.id
+          });
+          if (withdrawError) {
+            withdrawButton.disabled = false;
+            setMessage(dashboardMessage, "Le retrait du consentement a échoué.", "error");
+            console.error("Patient consent withdrawal failed:", withdrawError.message);
+            return;
+          }
+          await loadDashboard(user);
+          setMessage(dashboardMessage, "Votre consentement a été retiré.", "success");
+        });
+        dashboardContent.append(withdrawButton);
+      } else {
+        const consentForm = document.createElement("form");
+        consentForm.className = "stack";
+        const consentLabel = document.createElement("label");
+        const consentCheckbox = document.createElement("input");
+        consentCheckbox.type = "checkbox";
+        consentCheckbox.required = true;
+        consentLabel.append(consentCheckbox, document.createTextNode(
+          "J’accepte que la clinique conserve les informations de santé nécessaires à mon suivi. Seul le praticien qui me suit pourra consulter mon dossier, et chaque consultation du dossier sera journalisée."
+        ));
+        const consentButton = makeElement("button", "Donner mon consentement");
+        consentButton.type = "submit";
+        consentForm.append(consentLabel, consentButton);
+        consentForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          consentButton.disabled = true;
+          const { error: insertError } = await supabaseClient
+            .from("patient_consents")
+            .insert({ patient_id: user.id, policy_version: "v1" });
+          if (insertError) {
+            consentButton.disabled = false;
+            setMessage(dashboardMessage, "Le consentement n’a pas pu être enregistré.", "error");
+            console.error("Patient consent insert failed:", insertError.message);
+            return;
+          }
+          await loadDashboard(user);
+          setMessage(dashboardMessage, "Votre consentement a été enregistré.", "success");
+        });
+        dashboardContent.append(consentForm);
+      }
+      await loadMedicalHistorySection(user);
+    }
+
+    async function updateAppointmentStatus(id, status) {
+      const { error } = await supabaseClient.rpc("set_appointment_outcome", {
+        target_appointment_id: id,
+        outcome: status
+      });
+      if (error) {
+        setMessage(dashboardMessage, "La mise à jour du rendez-vous a échoué.", "error");
+        console.error("Appointment status update failed:", error.message);
+        return false;
+      }
+      return true;
+    }
+
+    async function loadPractitionerDashboard(user) {
+      const { data, error } = await supabaseClient
+        .from("appointment_requests")
+        .select("id, full_name, phone, service, preferred_date, preferred_time, status, requested_at")
+        .eq("assigned_practitioner_id", user.id)
+        .order("preferred_date", { ascending: true });
+
+      if (error) {
+        setMessage(dashboardMessage, "Impossible de charger votre agenda. Réessayez.", "error");
+        console.error("Practitioner appointments load failed:", error.message);
+        return;
+      }
+
+      const { data: practitioner, error: practitionerError } = await supabaseClient
+        .from("practitioner_directory")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("active", true)
+        .maybeSingle();
+      if (practitionerError) {
+        setMessage(dashboardMessage, "Impossible de charger votre profil de praticien.", "error");
+        console.error("Practitioner profile lookup failed:", practitionerError.message);
+        return;
+      }
+
+      dashboardContent.append(makeElement("h2", "Mes créneaux"));
+      if (!practitioner) {
+        dashboardContent.append(makeElement("p", "La directrice doit lier votre compte à un praticien de l’annuaire avant l’ouverture de créneaux."));
+      } else {
+        const slotForm = document.createElement("form");
+        slotForm.className = "stack";
+        const startLabel = document.createElement("label");
+        startLabel.append(document.createTextNode("Début du créneau"));
+        const startInput = document.createElement("input");
+        startInput.type = "datetime-local";
+        startInput.required = true;
+        startLabel.append(startInput);
+        const endLabel = document.createElement("label");
+        endLabel.append(document.createTextNode("Fin du créneau"));
+        const endInput = document.createElement("input");
+        endInput.type = "datetime-local";
+        endInput.required = true;
+        endLabel.append(endInput);
+        const openButton = makeElement("button", "Ouvrir ce créneau");
+        openButton.type = "submit";
+        slotForm.append(startLabel, endLabel, openButton);
+        slotForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const start = new Date(startInput.value);
+          const end = new Date(endInput.value);
+          if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
+            setMessage(dashboardMessage, "Choisissez une heure de fin après l’heure de début.", "warning");
+            return;
+          }
+          openButton.disabled = true;
+          const { error: openError } = await supabaseClient.rpc("open_appointment_slot", {
+            slot_start: start.toISOString(),
+            slot_end: end.toISOString()
+          });
+          if (openError) {
+            openButton.disabled = false;
+            setMessage(dashboardMessage, "Le créneau n’a pas pu être ouvert. Vérifiez sa durée et les chevauchements.", "error");
+            console.error("Appointment slot open failed:", openError.message);
+            return;
+          }
+          setMessage(dashboardMessage, "Le créneau est maintenant disponible pour les patients.", "success");
+          await loadDashboard(user);
+        });
+        dashboardContent.append(slotForm);
+
+        const { data: slots, error: slotsError } = await supabaseClient
+          .from("appointment_slots")
+          .select("id, starts_at, ends_at, status")
+          .eq("practitioner_directory_id", practitioner.id)
+          .gte("starts_at", new Date().toISOString())
+          .order("starts_at");
+        if (slotsError) {
+          setMessage(dashboardMessage, "Impossible de charger vos créneaux.", "error");
+          console.error("Practitioner slots load failed:", slotsError.message);
+          return;
+        }
+        const slotList = document.createElement("ul");
+        slotList.className = "list";
+        for (const slot of slots) {
+          const item = makeListItem("Créneau", [
+            `${formatDate(slot.starts_at)} – ${new Intl.DateTimeFormat("fr-FR", {
+              timeStyle: "short",
+              timeZone: "Africa/Dakar"
+            }).format(new Date(slot.ends_at))}`,
+            `Statut : ${slot.status}`
+          ]);
+          if (slot.status === "open") {
+            const closeButton = makeElement("button", "Fermer le créneau", "secondary");
+            closeButton.type = "button";
+            closeButton.addEventListener("click", async () => {
+              closeButton.disabled = true;
+              const { error: closeError } = await supabaseClient.rpc("close_appointment_slot", {
+                target_slot_id: slot.id
+              });
+              if (closeError) {
+                closeButton.disabled = false;
+                setMessage(dashboardMessage, "Le créneau n’a pas pu être fermé.", "error");
+                console.error("Appointment slot close failed:", closeError.message);
+                return;
+              }
+              await loadDashboard(user);
+              setMessage(dashboardMessage, "Le créneau a été fermé.", "success");
+            });
+            item.append(closeButton);
+          }
+          slotList.append(item);
+        }
+        if (slots.length) dashboardContent.append(slotList);
+        else dashboardContent.append(makeElement("p", "Aucun créneau à venir."));
+      }
+
+      dashboardContent.append(makeElement("h2", "Mes rendez-vous assignés"));
+      if (!data.length) {
+        dashboardContent.append(makeElement("p", "Aucun rendez-vous ne vous est assigné."));
+        return;
+      }
+
+      const list = document.createElement("ul");
+      list.className = "list";
+      for (const appointment of data) {
+        const item = makeListItem(
+          `${appointment.service} · ${appointment.full_name}`,
+          [
+            `Téléphone : ${appointment.phone}`,
+            appointment.requested_at
+              ? formatDate(appointment.requested_at)
+              : `${appointment.preferred_date} · ${appointment.preferred_time}`,
+            `Statut : ${appointment.status}`
+          ]
+        );
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+        if (["confirmed", "completed", "no_show"].includes(appointment.status)) {
+          const historyButton = makeElement("button", "Consulter les antécédents (accès journalisé)", "secondary");
+          historyButton.type = "button";
+          historyButton.addEventListener("click", async () => {
+            historyButton.disabled = true;
+            const { data: historyRows, error: historyError } = await supabaseClient.rpc("read_medical_history_for_appointment", {
+              target_appointment_id: appointment.id
+            });
+            historyButton.disabled = false;
+            if (historyError) {
+              setMessage(dashboardMessage, "Les antécédents n’ont pas pu être consultés. Vérifiez le consentement du patient.", "error");
+              console.error("Practitioner medical history read failed:", historyError.message);
+              return;
+            }
+            const history = historyRows?.[0];
+            if (!history) {
+              setMessage(dashboardMessage, "Le patient n’a pas encore renseigné ses antécédents.", "warning");
+              return;
+            }
+            const summary = [
+              ["Allergies", history.allergies],
+              ["Restrictions alimentaires", history.dietary_restrictions],
+              ["Pathologies", history.conditions],
+              ["Traitements en cours", history.current_medications],
+              ["Antécédents pertinents", history.relevant_history],
+              ["Autres informations", history.other_information]
+            ].filter(([, value]) => value);
+            const historyPanel = document.createElement("div");
+            historyPanel.className = "consent-note";
+            historyPanel.append(makeElement("h3", "Antécédents médicaux du patient"));
+            if (summary.length) {
+              for (const [label, value] of summary) historyPanel.append(makeElement("p", `${label} : ${value}`));
+            } else {
+              historyPanel.append(makeElement("p", "Aucune information n’a été renseignée."));
+            }
+            item.append(historyPanel);
+            setMessage(dashboardMessage, "Consultation des antécédents enregistrée dans le journal.", "success");
+          });
+          actions.append(historyButton);
+        }
+        if (appointment.status === "confirmed") {
+          for (const [label, status] of [["Terminer", "completed"], ["Absent", "no_show"]]) {
+            const button = makeElement("button", label);
+            button.type = "button";
+            button.addEventListener("click", async () => {
+              button.disabled = true;
+              if (await updateAppointmentStatus(appointment.id, status)) {
+                setMessage(dashboardMessage, "Le statut du rendez-vous a été mis à jour.", "success");
+                await loadDashboard(user);
+              } else {
+                button.disabled = false;
+              }
+            });
+            actions.append(button);
+          }
+        }
+
+        item.append(actions);
+        if (appointment.status === "completed") {
+          const noteForm = document.createElement("form");
+          noteForm.className = "stack";
+          const noteLabel = document.createElement("label");
+          noteLabel.textContent = "Note après consultation";
+          const noteInput = document.createElement("textarea");
+          noteInput.required = true;
+          noteInput.maxLength = 20000;
+          noteLabel.append(noteInput);
+          const saveButton = makeElement("button", "Enregistrer la note");
+          saveButton.type = "submit";
+          noteForm.append(noteLabel, saveButton);
+          noteForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            saveButton.disabled = true;
+            const { error: saveError } = await supabaseClient.rpc("save_medical_note", {
+              target_appointment_id: appointment.id,
+              note_text: noteInput.value
+            });
+            saveButton.disabled = false;
+            if (saveError) {
+              setMessage(dashboardMessage, "La note n’a pas été enregistrée. Vérifiez le consentement du patient.", "error");
+              console.error("Medical note save failed:", saveError.message);
+              return;
+            }
+            noteInput.value = "";
+            setMessage(dashboardMessage, "La note médicale a été enregistrée.", "success");
+          });
+
+          const readButton = makeElement("button", "Ouvrir le dossier (accès journalisé)", "secondary");
+          readButton.type = "button";
+          readButton.addEventListener("click", async () => {
+            const { data: recordData, error: recordError } = await supabaseClient.rpc("read_medical_record_for_appointment", {
+              target_appointment_id: appointment.id
+            });
+            if (recordError) {
+              setMessage(dashboardMessage, "Le dossier médical n’a pas pu être ouvert.", "error");
+              console.error("Medical record read failed:", recordError.message);
+              return;
+            }
+            setMessage(dashboardMessage, recordData?.[0]?.note || "Le dossier ne contient pas de note.", "success");
+          });
+
+          item.append(noteForm, readButton);
+        }
+        list.append(item);
+      }
+      dashboardContent.append(list);
+
+    }
+
+    async function loadDirectorDashboard(user) {
+      const { data: metrics, error: metricsError } = await supabaseClient.rpc("get_weekly_appointment_metrics");
+      if (metricsError) {
+        setMessage(dashboardMessage, "Impossible de charger les chiffres de la semaine.", "error");
+        console.error("Weekly metrics load failed:", metricsError.message);
+        return;
+      }
+
+      const metricGrid = document.createElement("div");
+      metricGrid.className = "metrics";
+      for (const metric of metrics) {
+        const card = document.createElement("div");
+        card.className = "metric";
+        card.append(
+          makeElement("strong", metric.service),
+          makeElement("span", `${metric.appointments_count} rendez-vous`),
+          makeElement("span", `${metric.no_show_count} non honorés · ${metric.no_show_percentage ?? 0} %`)
+        );
+        metricGrid.append(card);
+      }
+      dashboardContent.append(makeElement("h2", "Indicateurs de la semaine"));
+      dashboardContent.append(metricGrid);
+      dashboardContent.append(makeElement("p", "Les dossiers médicaux ne sont pas accessibles depuis l’espace de direction."));
+
+      const { data: profiles, error: profilesError } = await supabaseClient
+        .from("profiles")
+        .select("id, full_name, phone, role")
+        .order("full_name");
+      if (profilesError) {
+        setMessage(dashboardMessage, "Impossible de charger les comptes pour attribuer les rôles.", "error");
+        console.error("Profile administration load failed:", profilesError.message);
+        return;
+      }
+
+      dashboardContent.append(makeElement("h2", "Comptes et rôles"));
+      const list = document.createElement("ul");
+      list.className = "list";
+      for (const profile of profiles) {
+        const item = makeListItem(profile.full_name, [
+          profile.phone || "Téléphone non renseigné",
+          `Identifiant : ${profile.id}`,
+          `Rôle actuel : ${profile.role}`
+        ]);
+        if (profile.id !== user.id) {
+          const roleSelect = document.createElement("select");
+          for (const [value, label] of [
+            ["client", "Patient"],
+            ["practitioner", "Praticien"],
+            ["director", "Directrice"],
+            ["data_protection_officer", "Délégué à la protection des données"]
+          ]) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            option.selected = value === profile.role;
+            roleSelect.append(option);
+          }
+          const assignButton = makeElement("button", "Enregistrer le rôle");
+          assignButton.type = "button";
+          assignButton.addEventListener("click", async () => {
+            assignButton.disabled = true;
+            const { error: roleError } = await supabaseClient.rpc("set_user_role", {
+              target_user_id: profile.id,
+              new_role: roleSelect.value
+            });
+            assignButton.disabled = false;
+            if (roleError) {
+              setMessage(dashboardMessage, "Le rôle n’a pas été modifié.", "error");
+              console.error("Role assignment failed:", roleError.message);
+              return;
+            }
+            setMessage(dashboardMessage, "Le rôle a été mis à jour.", "success");
+            await loadDashboard();
+          });
+          item.append(roleSelect, assignButton);
+        }
+        list.append(item);
+      }
+      dashboardContent.append(list);
+
+      const { data: practitioners, error: practitionersError } = await supabaseClient
+        .from("practitioner_directory")
+        .select("id, full_name, specialty, user_id")
+        .eq("active", true)
+        .order("full_name");
+      if (practitionersError) {
+        setMessage(dashboardMessage, "Impossible de charger l’annuaire des praticiens.", "error");
+        console.error("Practitioner directory load failed:", practitionersError.message);
+        return;
+      }
+
+      dashboardContent.append(makeElement("h2", "Lier les comptes praticiens à l’annuaire"));
+      const usedPractitionerAccounts = new Set(
+        practitioners.map((practitioner) => practitioner.user_id).filter(Boolean)
+      );
+      const practitionerList = document.createElement("ul");
+      practitionerList.className = "list";
+      for (const practitioner of practitioners) {
+        const item = makeListItem(practitioner.full_name, [practitioner.specialty]);
+        const accountSelect = document.createElement("select");
+        accountSelect.setAttribute("aria-label", `Compte pour ${practitioner.full_name}`);
+        const emptyOption = new Option(
+          practitioner.user_id ? "Choisir un autre compte" : "Choisir un compte praticien",
+          ""
+        );
+        accountSelect.append(emptyOption);
+        for (const profile of profiles.filter((candidate) =>
+          candidate.role === "practitioner"
+          && (!usedPractitionerAccounts.has(candidate.id) || candidate.id === practitioner.user_id)
+        )) {
+          accountSelect.append(new Option(
+            `${profile.full_name} · ${profile.id}`,
+            profile.id,
+            false,
+            profile.id === practitioner.user_id
+          ));
+        }
+        const linkButton = makeElement("button", "Lier le compte");
+        linkButton.type = "button";
+        linkButton.disabled = profiles.filter((candidate) => candidate.role === "practitioner").length === 0;
+        linkButton.addEventListener("click", async () => {
+          if (!accountSelect.value) {
+            setMessage(dashboardMessage, "Choisissez un compte ayant le rôle praticien.", "warning");
+            return;
+          }
+          linkButton.disabled = true;
+          const { error: linkError } = await supabaseClient.rpc("assign_practitioner_account", {
+            directory_id: practitioner.id,
+            target_user_id: accountSelect.value
+          });
+          if (linkError) {
+            linkButton.disabled = false;
+            setMessage(dashboardMessage, "Le compte praticien n’a pas été lié.", "error");
+            console.error("Practitioner account link failed:", linkError.message);
+            return;
+          }
+          setMessage(dashboardMessage, "Le compte praticien a été lié à l’annuaire.", "success");
+          await loadDashboard();
+        });
+        item.append(accountSelect, linkButton);
+        practitionerList.append(item);
+      }
+      dashboardContent.append(practitionerList);
+    }
+
+    async function loadDataProtectionDashboard() {
+      const { data, error } = await supabaseClient
+        .from("medical_record_access_log")
+        .select("id, medical_record_id, patient_id, actor_id, accessed_at")
+        .order("accessed_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        setMessage(dashboardMessage, "Impossible de charger le journal d’accès.", "error");
+        console.error("Medical access log load failed:", error.message);
+        return;
+      }
+
+      dashboardContent.append(makeElement("h2", "Accès récents aux dossiers médicaux"));
+      const list = document.createElement("ul");
+      list.className = "list";
+      for (const entry of data) {
+        list.append(makeListItem(
+          `Dossier ${entry.medical_record_id}`,
+          [
+            `Patient : ${entry.patient_id}`,
+            `Compte ayant consulté : ${entry.actor_id}`,
+            formatDate(entry.accessed_at)
+          ]
+        ));
+      }
+      if (!data.length) dashboardContent.append(makeElement("p", "Aucun accès aux dossiers n’a été journalisé."));
+      else dashboardContent.append(list);
+
+      const { data: historyAccesses, error: historyAccessError } = await supabaseClient
+        .from("patient_medical_history_access_log")
+        .select("id, patient_id, actor_id, appointment_id, accessed_at")
+        .order("accessed_at", { ascending: false })
+        .limit(100);
+      if (historyAccessError) {
+        setMessage(dashboardMessage, "Impossible de charger le journal des antécédents médicaux.", "error");
+        console.error("Medical history access log load failed:", historyAccessError.message);
+        return;
+      }
+
+      dashboardContent.append(makeElement("h2", "Accès récents aux antécédents médicaux"));
+      if (!historyAccesses.length) {
+        dashboardContent.append(makeElement("p", "Aucun accès aux antécédents n’a été journalisé."));
+      } else {
+        const historyList = document.createElement("ul");
+        historyList.className = "list";
+        for (const entry of historyAccesses) {
+          historyList.append(makeListItem(
+            `Rendez-vous ${entry.appointment_id}`,
+            [
+              `Patient : ${entry.patient_id}`,
+              `Compte ayant consulté : ${entry.actor_id}`,
+              formatDate(entry.accessed_at)
+            ]
+          ));
+        }
+        dashboardContent.append(historyList);
+      }
+      const policyLink = document.createElement("a");
+      policyLink.href = "./DATA-PROTECTION.md";
+      policyLink.textContent = "Consulter la documentation sur les données";
+      dashboardContent.append(policyLink);
+    }
+
+    async function loadDashboard(existingUser) {
+      dashboardContent.replaceChildren();
+      const user = existingUser ?? (await supabaseClient.auth.getUser()).data.user;
+      if (!user) {
+        dashboardCard.hidden = true;
+        loginCard.hidden = false;
+        logoutButton.hidden = true;
+        return;
+      }
+
+      const { data: profile, error } = await supabaseClient
+        .from("profiles")
+        .select("full_name, role")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (error || !profile) {
+        setMessage(dashboardMessage, "Impossible de charger votre rôle. Contactez la directrice.", "error");
+        console.error("User profile load failed:", error?.message);
+        return;
+      }
+
+      loginCard.hidden = true;
+      dashboardCard.hidden = false;
+      logoutButton.hidden = false;
+      document.getElementById("dashboard-title").textContent = `Bonjour ${profile.full_name}`;
+      const roles = {
+        client: ["Espace patient", "Consultez les rendez-vous liés à votre compte."],
+        practitioner: ["Espace praticien", "Consultez vos rendez-vous assignés et gérez les dossiers concernés."],
+        director: ["Espace direction", "Consultez les indicateurs et gérez les rôles du personnel."],
+        data_protection_officer: ["Espace protection des données", "Consultez le journal des accès aux dossiers médicaux."]
+      };
+      const [title, description] = roles[profile.role] ?? ["Accès non configuré", "La directrice doit attribuer un rôle à ce compte."];
+      document.getElementById("dashboard-description").textContent = `${title} · ${description}`;
+      setMessage(dashboardMessage, "");
+
+      if (profile.role === "client") await loadClientDashboard(user);
+      else if (profile.role === "practitioner") await loadPractitionerDashboard(user);
+      else if (profile.role === "director") await loadDirectorDashboard(user);
+      else if (profile.role === "data_protection_officer") await loadDataProtectionDashboard();
+      else dashboardContent.append(makeElement("p", "Votre compte ne dispose pas encore d’un rôle actif."));
+    }
+
+    if (!SUPABASE_URL.startsWith("https://") || SUPABASE_ANON_KEY.startsWith("YOUR_")) {
+      setMessage(loginMessage, "La connexion n’est pas configurée. Vérifiez supabase-config.js.", "warning");
+      document.querySelector('#login-form button[type="submit"]').disabled = true;
+    } else {
+      let createClient;
+      try {
+        ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
+      } catch (error) {
+        setMessage(loginMessage, "Le service de connexion est indisponible. Réessayez plus tard.", "warning");
+        document.querySelector('#login-form button[type="submit"]').disabled = true;
+        console.error("Supabase client load failed:", error);
+      }
+
+      if (createClient) {
+      supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      document.getElementById("login-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        setMessage(loginMessage, "Connexion en cours…");
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email: formData.get("email"),
+          password: formData.get("password")
+        });
+        submitButton.disabled = false;
+        if (error) {
+          setMessage(loginMessage, "Connexion impossible. Vérifiez votre adresse e-mail et votre mot de passe.", "error");
+          console.error("Dashboard sign-in failed:", error.message);
+          return;
+        }
+        event.currentTarget.reset();
+        await loadDashboard(data.user);
+      });
+
+      logoutButton.addEventListener("click", async () => {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+          setMessage(dashboardMessage, "La déconnexion a échoué. Réessayez.", "error");
+          console.error("Dashboard sign-out failed:", error.message);
+          return;
+        }
+        await loadDashboard(null);
+      });
+
+      const { data: { session }, error } = await supabaseClient.auth.getSession();
+      if (error) {
+        setMessage(loginMessage, "Impossible de vérifier la session. Rechargez la page.", "error");
+        console.error("Dashboard session lookup failed:", error.message);
+      } else if (session?.user) {
+        await loadDashboard(session.user);
+      }
+      }
+    }
+  </script>
+</body>
+</html>
