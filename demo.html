@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#237b61">
+  <meta name="description" content="Démonstration fictive des quatre espaces de la Clinique Baobab.">
+  <title>Démo des espaces — Clinique Baobab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --green: #237b61;
+      --green-dark: #185b49;
+      --ink: #20302b;
+      --muted: #68756f;
+      --line: #dce5de;
+      --surface: #fff;
+      --page: #f5f7f3;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+    a { color: var(--green-dark); }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px max(22px, calc((100% - 1080px) / 2)); background: var(--surface); border-bottom: 1px solid var(--line); }
+    header a { font-weight: 750; text-decoration: none; }
+    main { width: min(100% - 32px, 920px); margin: 32px auto; }
+    .card { padding: clamp(20px, 4vw, 34px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 8px 26px rgb(23 53 39 / 6%); }
+    h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.2rem); }
+    h2 { margin: 26px 0 12px; font-size: 1.25rem; }
+    h3 { margin: 0 0 5px; font-size: 1rem; }
+    p { color: var(--muted); }
+    .banner { margin: 18px 0; padding: 14px 16px; border-left: 4px solid #bf751f; border-radius: 6px; background: #fff5e8; color: #704515; }
+    .role-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 22px 0; }
+    .role-tabs button, .action { min-height: 44px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--green-dark); font: inherit; font-weight: 700; cursor: pointer; }
+    .role-tabs button[aria-pressed="true"], .action.primary { border-color: var(--green); background: var(--green); color: white; }
+    .role-tabs button:focus-visible, .action:focus-visible { outline: 3px solid #75b8a0; outline-offset: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+    .metric, .item { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+    .metric { background: #edf5ef; }
+    .metric strong, .metric span { display: block; }
+    .metric span, .muted { color: var(--muted); font-size: .9rem; }
+    .item p { margin: 5px 0 0; font-size: .92rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .demo-message { min-height: 1.5em; color: var(--green-dark); }
+    [hidden] { display: none !important; }
+    @media (max-width: 640px) {
+      header { padding-inline: 16px; }
+      main { margin-top: 18px; }
+      .role-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .role-tabs button { padding-inline: 8px; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./index.html">Clinique Baobab · Accueil</a>
+    <a href="./dashboard.html">Connexion réelle</a>
+  </header>
+  <main>
+    <section class="card">
+      <h1>Découvrir les quatre espaces</h1>
+      <p>Choisis un espace pour voir une maquette de ses fonctionnalités.</p>
+      <div class="banner" role="note">
+        Démonstration seulement : noms, rendez-vous et informations de santé ci-dessous sont fictifs.
+        Aucun compte, changement ou renseignement n’est enregistré. N’entre aucune donnée personnelle.
+      </div>
+      <div class="role-tabs" role="group" aria-label="Choisir un espace de démonstration">
+        <button type="button" data-role="patient" aria-pressed="true">Patient</button>
+        <button type="button" data-role="praticien" aria-pressed="false">Praticien</button>
+        <button type="button" data-role="direction" aria-pressed="false">Direction</button>
+        <button type="button" data-role="dpo" aria-pressed="false">Protection des données</button>
+      </div>
+
+      <section data-panel="patient">
+        <h2>Espace patient</h2>
+        <p>Suivre ses rendez-vous et renseigner ses antécédents après avoir donné son accord.</p>
+        <div class="grid">
+          <article class="item">
+            <h3>Prochain rendez-vous</h3>
+            <p>Consultation fictive · 15 janvier 2027 à 10 h 00</p>
+            <p>Statut : confirmé · Acompte : 3 000 FCFA (exemple)</p>
+          </article>
+          <article class="item">
+            <h3>Accord de démonstration</h3>
+            <p>Exemple d’accord distinct pour l’utilisation des antécédents aux fins du suivi médical.</p>
+          </article>
+        </div>
+        <h2>Antécédents fictifs</h2>
+        <div class="grid">
+          <article class="item"><h3>Allergies</h3><p>Exemple : aucune allergie déclarée.</p></article>
+          <article class="item"><h3>Restrictions alimentaires</h3><p>Exemple : aucune restriction déclarée.</p></article>
+          <article class="item"><h3>Pathologies et traitements</h3><p>Exemple : information de démonstration uniquement.</p></article>
+        </div>
+      </section>
+
+      <section data-panel="praticien" hidden>
+        <h2>Espace praticien</h2>
+        <p>Exemple d’agenda, de disponibilité et d’accès au dossier d’un patient assigné.</p>
+        <div class="grid">
+          <article class="item"><h3>10 h 00 · Consultation fictive</h3><p>Patient exemple · Statut : confirmé</p></article>
+          <article class="item"><h3>11 h 00 · Créneau libre</h3><p>Exemple de disponibilité à ouvrir ou fermer.</p></article>
+        </div>
+        <h2>Antécédents (exemple)</h2>
+        <article class="item"><p>Exemple : allergies et traitements fictifs, visibles ici uniquement pour illustrer l’interface.</p></article>
+        <p><button class="action primary" type="button" data-demo-action="Cette action de démonstration n’enregistre aucun créneau.">Ouvrir un créneau (démo)</button></p>
+      </section>
+
+      <section data-panel="direction" hidden>
+        <h2>Espace direction</h2>
+        <p>Indicateurs opérationnels et administration des rôles, sans accès aux dossiers médicaux.</p>
+        <div class="grid">
+          <article class="metric"><strong>12</strong><span>Rendez-vous cette semaine (exemple)</span></article>
+          <article class="metric"><strong>1</strong><span>Absence cette semaine (exemple)</span></article>
+          <article class="metric"><strong>8 %</strong><span>Taux d’absence (exemple)</span></article>
+        </div>
+        <h2>Rôles du personnel (exemple)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Compte fictif</th><th>Rôle</th><th>Action de démo</th></tr></thead>
+            <tbody>
+              <tr><td>Compte exemple A</td><td>Praticien</td><td><button class="action" type="button" data-demo-action="La modification du rôle n’est pas enregistrée en mode démo.">Modifier (démo)</button></td></tr>
+              <tr><td>Compte exemple B</td><td>Délégué aux données</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section data-panel="dpo" hidden>
+        <h2>Espace protection des données</h2>
+        <p>Exemple de journal des consultations de dossiers. Cet espace montre les traces d’accès, pas le contenu médical.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Dossier fictif</th><th>Compte fictif</th><th>Date et heure (exemple)</th></tr></thead>
+            <tbody>
+              <tr><td>Dossier démo 001</td><td>Praticien exemple</td><td>14 janvier 2027 · 09 h 15</td></tr>
+              <tr><td>Dossier démo 002</td><td>Praticien exemple</td><td>13 janvier 2027 · 16 h 40</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">Les entrées ci-dessus sont fictives et ne proviennent d’aucun journal réel.</p>
+      </section>
+      <p class="demo-message" id="demo-message" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script>
+    const roleButtons = document.querySelectorAll("[data-role]");
+    const panels = document.querySelectorAll("[data-panel]");
+
+    for (const button of roleButtons) {
+      button.addEventListener("click", () => {
+        for (const tab of roleButtons) {
+          tab.setAttribute("aria-pressed", String(tab === button));
+        }
+        for (const panel of panels) {
+          panel.hidden = panel.dataset.panel !== button.dataset.role;
+        }
+        document.getElementById("demo-message").textContent = "";
+      });
+    }
+
+    for (const button of document.querySelectorAll("[data-demo-action]")) {
+      button.addEventListener("click", () => {
+        document.getElementById("demo-message").textContent = button.dataset.demoAction;
+      });
+    }
+  </script>
+</body>
+</html>
