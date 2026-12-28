@@ -39,6 +39,13 @@
     .metric strong, .metric span { display: block; }
     .metric span, .muted { color: var(--muted); font-size: .9rem; }
     .item p { margin: 5px 0 0; font-size: .92rem; }
+    .payment-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; margin: 12px 0; }
+    .payment-method { position: relative; }
+    .payment-method input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .payment-method span { display: grid; min-height: 60px; align-content: center; padding: 12px; border: 1px solid var(--line); border-radius: 9px; font-weight: 700; cursor: pointer; }
+    .payment-method input:checked + span { border-color: var(--green); outline: 2px solid var(--green); background: #edf5ef; }
+    .payment-method input:focus-visible + span { outline: 3px solid #75b8a0; outline-offset: 2px; }
+    .payment-summary { display: flex; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 8px; background: #edf5ef; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -87,6 +94,31 @@
             <p>Exemple d’accord distinct pour l’utilisation des antécédents aux fins du suivi médical.</p>
           </article>
         </div>
+        <h2>Choisir un moyen de paiement (démo)</h2>
+        <p>Exemple pour une consultation à 10 000 FCFA : acompte de 30 %, soit 3 000 FCFA.</p>
+        <fieldset style="border: 0; padding: 0; margin: 0">
+          <legend class="muted">Sélectionne un moyen de paiement fictif</legend>
+          <div class="payment-methods">
+            <label class="payment-method">
+              <input type="radio" name="demo-payment-method" value="Wave" checked>
+              <span>Wave</span>
+            </label>
+            <label class="payment-method">
+              <input type="radio" name="demo-payment-method" value="Orange Money">
+              <span>Orange Money</span>
+            </label>
+            <label class="payment-method">
+              <input type="radio" name="demo-payment-method" value="Carte bancaire">
+              <span>Carte bancaire</span>
+            </label>
+          </div>
+        </fieldset>
+        <div class="payment-summary">
+          <span>Acompte de démonstration (30 %)</span>
+          <strong>3 000 FCFA</strong>
+        </div>
+        <p><button class="action primary" id="demo-pay-button" type="button">Continuer avec Wave</button></p>
+        <p class="muted">Aucun paiement ne sera réalisé. Les paiements réels nécessitent encore un prestataire agréé et sa configuration côté serveur.</p>
         <h2>Antécédents fictifs</h2>
         <div class="grid">
           <article class="item"><h3>Allergies</h3><p>Exemple : aucune allergie déclarée.</p></article>
@@ -165,6 +197,20 @@
         document.getElementById("demo-message").textContent = button.dataset.demoAction;
       });
     }
+
+    const paymentButton = document.getElementById("demo-pay-button");
+    const paymentOptions = document.querySelectorAll('input[name="demo-payment-method"]');
+    for (const option of paymentOptions) {
+      option.addEventListener("change", () => {
+        paymentButton.textContent = `Continuer avec ${option.value}`;
+        document.getElementById("demo-message").textContent = "";
+      });
+    }
+    paymentButton.addEventListener("click", () => {
+      const selectedMethod = document.querySelector('input[name="demo-payment-method"]:checked').value;
+      document.getElementById("demo-message").textContent =
+        `Démo seulement : le paiement de 3 000 FCFA avec ${selectedMethod} n’a pas été effectué.`;
+    });
   </script>
 </body>
 </html>
