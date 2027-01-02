@@ -16,7 +16,7 @@ Ce document décrit les données et les règles d’accès demandées pour la pl
 
 Les messages de rappel par SMS ou e-mail ne doivent contenir que les informations nécessaires au rappel, jamais une note médicale ni le motif détaillé de consultation.
 
-Le patient peut remplir le questionnaire depuis son espace patient et télécharger son dossier après enregistrement. Le fichier est généré dans son navigateur; les réponses médicales ne sont pas envoyées à un service tiers pour créer le téléchargement.
+Le patient peut remplir et confirmer l’exactitude du questionnaire depuis son espace patient, puis télécharger le dossier PDF après enregistrement. Le fichier est généré dans son navigateur; les réponses médicales ne sont pas envoyées à un service tiers pour créer le téléchargement.
 
 ## Rôles demandés
 

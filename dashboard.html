@@ -127,6 +127,109 @@
       }).format(new Date(value));
     }
 
+    function encodePdfText(value) {
+      const windows1252 = new Map([
+        [0x20ac, 0x80], [0x201a, 0x82], [0x0192, 0x83], [0x201e, 0x84],
+        [0x2026, 0x85], [0x2020, 0x86], [0x2021, 0x87], [0x02c6, 0x88],
+        [0x2030, 0x89], [0x0160, 0x8a], [0x2039, 0x8b], [0x0152, 0x8c],
+        [0x017d, 0x8e], [0x2018, 0x91], [0x2019, 0x92], [0x201c, 0x93],
+        [0x201d, 0x94], [0x2022, 0x95], [0x2013, 0x96], [0x2014, 0x97],
+        [0x02dc, 0x98], [0x2122, 0x99], [0x0161, 0x9a], [0x203a, 0x9b],
+        [0x0153, 0x9c], [0x017e, 0x9e], [0x0178, 0x9f]
+      ]);
+      return [...String(value)].map((character) => {
+        const codePoint = character.codePointAt(0);
+        const byte = windows1252.get(codePoint) ?? (codePoint <= 0xff ? codePoint : 0x3f);
+        return byte.toString(16).padStart(2, "0");
+      }).join("");
+    }
+
+    function buildPatientPdf(lines) {
+      const pageLines = [];
+      let page = [];
+      let y = 790;
+      const addLine = (text, { bold = false, size = 10, gap = 14 } = {}) => {
+        const words = String(text).split(/\s+/);
+        const maxCharacters = Math.floor(495 / (size * 0.95));
+        let current = "";
+        const flush = () => {
+          if (y < 50) {
+            pageLines.push(page);
+            page = [];
+            y = 790;
+          }
+          page.push({ text: current, bold, size, y });
+          y -= gap;
+          current = "";
+        };
+        for (const word of words) {
+          if (word.length > maxCharacters) {
+            if (current) flush();
+            for (let index = 0; index < word.length; index += maxCharacters) {
+              current = word.slice(index, index + maxCharacters);
+              flush();
+            }
+            continue;
+          }
+          const next = current ? `${current} ${word}` : word;
+          if (next.length > maxCharacters && current) {
+            flush();
+            current = word;
+          } else {
+            current = next;
+          }
+        }
+        if (current) flush();
+      };
+
+      for (const line of lines) {
+        if (line === "") {
+          y -= 6;
+        } else if (typeof line === "object") {
+          addLine(line.text, line);
+        } else {
+          addLine(line);
+        }
+      }
+      if (page.length || !pageLines.length) pageLines.push(page);
+
+      const objects = ["", ""];
+      const addObject = (value) => {
+        objects.push(value);
+        return objects.length;
+      };
+      const regularFontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+      const boldFontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+      const pageIds = [];
+
+      for (const pageContent of pageLines) {
+        const stream = pageContent.map((line) =>
+          `BT /${line.bold ? "F2" : "F1"} ${line.size} Tf 50 ${line.y} Td <${encodePdfText(line.text)}> Tj ET`
+        ).join("\n");
+        const streamId = addObject(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+        pageIds.push(addObject(
+          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${regularFontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${streamId} 0 R >>`
+        ));
+      }
+
+      objects[0] = "<< /Type /Catalog /Pages 2 0 R >>";
+      objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      for (let index = 0; index < objects.length; index += 1) {
+        offsets.push(pdf.length);
+        pdf += `${index + 1} 0 obj\n${objects[index]}\nendobj\n`;
+      }
+      const xrefOffset = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      for (const offset of offsets.slice(1)) {
+        pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+      }
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+      return new Blob([pdf], { type: "application/pdf" });
+    }
+
     function downloadPatientDossier(user, fullName, history, historyConsent, patientConsent) {
       const fields = [
         ["allergies", "Allergies et réactions connues"],
@@ -137,23 +240,28 @@
         ["other_information", "Autres informations utiles au suivi"]
       ];
       const lines = [
-        "DOSSIER PATIENT — CLINIQUE BAOBAB",
-        `Patient : ${fullName}`,
+        { text: "DOSSIER PATIENT — CLINIQUE BAOBAB", bold: true, size: 16, gap: 24 },
+        { text: `Patient : ${fullName}`, bold: true },
         `E-mail : ${user.email ?? "non renseigné"}`,
         `Questionnaire mis à jour le : ${formatDate(history.updated_at)}`,
         "",
-        "CONSENTEMENTS",
+        { text: "CONSENTEMENTS", bold: true, size: 12, gap: 18 },
         `Données de santé : ${patientConsent ? `accord ${patientConsent.policy_version} enregistré le ${formatDate(patientConsent.consented_at)}` : "aucun accord actif"}`,
         `Antécédents médicaux : ${historyConsent ? `accord ${historyConsent.policy_version} enregistré le ${formatDate(historyConsent.consented_at)}` : "accord retiré ou absent"}`,
         "",
-        "QUESTIONNAIRE MÉDICAL",
-        ...fields.flatMap(([key, label]) => ["", `${label} :`, history[key] || "Non renseigné"])
+        `Déclaration du patient : réponses lues et confirmées exactes à ma connaissance le ${formatDate(history.confirmed_at)}.`,
+        "",
+        { text: "QUESTIONNAIRE MÉDICAL", bold: true, size: 12, gap: 18 }
       ];
-      const file = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(file);
+      for (const [key, label] of fields) {
+        lines.push({ text: label, bold: true, gap: 14 });
+        lines.push(history[key] || "Non renseigné", "");
+      }
+      const file = buildPatientPdf(lines);
       const link = document.createElement("a");
+      const url = URL.createObjectURL(file);
       link.href = url;
-      link.download = `dossier-patient-${new Date().toISOString().slice(0, 10)}.txt`;
+      link.download = `dossier-patient-${new Date().toISOString().slice(0, 10)}.pdf`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
@@ -200,13 +308,18 @@
         }
       }
 
-      if (history) {
+      if (history?.confirmed_at) {
         const downloadButton = makeElement("button", "Télécharger mon dossier patient", "secondary");
         downloadButton.type = "button";
         downloadButton.addEventListener("click", () => {
           downloadPatientDossier(user, fullName, history, activeConsent, patientConsent);
         });
         dashboardContent.append(downloadButton);
+      } else if (history) {
+        dashboardContent.append(makeElement(
+          "p",
+          "Relisez et soumettez à nouveau vos réponses avec la confirmation demandée pour pouvoir télécharger le PDF."
+        ));
       }
 
       if (!activeConsent) {
@@ -258,11 +371,25 @@
           historyForm.append(label);
           controls.set(key, textarea);
         }
+        const confirmationLabel = document.createElement("label");
+        const confirmationCheckbox = document.createElement("input");
+        confirmationCheckbox.type = "checkbox";
+        confirmationCheckbox.required = true;
+        confirmationLabel.append(
+          confirmationCheckbox,
+          document.createTextNode(
+            "J’ai lu mes réponses et je confirme que toutes les informations fournies sont exactes à ma connaissance. Je comprends que je peux les corriger en contactant l’équipe soignante."
+          )
+        );
         const saveButton = makeElement("button", "Terminer et enregistrer le questionnaire");
         saveButton.type = "submit";
-        historyForm.append(saveButton);
+        historyForm.append(confirmationLabel, saveButton);
         historyForm.addEventListener("submit", async (event) => {
           event.preventDefault();
+          if (!confirmationCheckbox.checked) {
+            setMessage(dashboardMessage, "Veuillez confirmer que vous avez lu et vérifié vos réponses.", "warning");
+            return;
+          }
           saveButton.disabled = true;
           const args = Object.fromEntries([...controls].map(([key, control]) => [key, control.value.trim()]));
           const { error: saveError } = await supabaseClient.rpc("save_own_medical_history", {
@@ -271,7 +398,8 @@
             conditions: args.conditions,
             current_medications: args.current_medications,
             relevant_history: args.relevant_history,
-            other_information: args.other_information
+            other_information: args.other_information,
+            confirm_truth: confirmationCheckbox.checked
           });
           if (saveError) {
             saveButton.disabled = false;
@@ -279,6 +407,13 @@
             console.error("Patient medical history save failed:", saveError.message);
             return;
           }
+          downloadPatientDossier(
+            user,
+            fullName,
+            { ...args, updated_at: new Date().toISOString(), confirmed_at: new Date().toISOString() },
+            activeConsent,
+            patientConsent
+          );
           setMessage(dashboardMessage, "Vos réponses sont enregistrées. Vous pouvez télécharger votre dossier patient.", "success");
           await loadDashboard(user);
         });

@@ -1186,6 +1186,9 @@ create table if not exists public.patient_medical_histories (
   updated_at timestamptz not null default now()
 );
 
+alter table public.patient_medical_histories
+  add column if not exists confirmed_at timestamptz;
+
 alter table public.patient_medical_histories enable row level security;
 revoke all on public.patient_medical_histories from public, anon, authenticated;
 
@@ -1271,7 +1274,8 @@ $$;
 revoke all on function public.withdraw_medical_history_consent(bigint) from public, anon;
 grant execute on function public.withdraw_medical_history_consent(bigint) to authenticated;
 
-create or replace function public.get_own_medical_history()
+drop function if exists public.get_own_medical_history();
+create function public.get_own_medical_history()
 returns table (
   allergies text,
   dietary_restrictions text,
@@ -1279,7 +1283,8 @@ returns table (
   current_medications text,
   relevant_history text,
   other_information text,
-  updated_at timestamptz
+  updated_at timestamptz,
+  confirmed_at timestamptz
 )
 language plpgsql
 security definer
@@ -1294,7 +1299,7 @@ begin
   return query
   select history.allergies, history.dietary_restrictions, history.conditions,
          history.current_medications, history.relevant_history,
-         history.other_information, history.updated_at
+         history.other_information, history.updated_at, history.confirmed_at
   from public.patient_medical_histories history
   where history.patient_id = (select auth.uid());
 end;
@@ -1303,13 +1308,15 @@ $$;
 revoke all on function public.get_own_medical_history() from public, anon;
 grant execute on function public.get_own_medical_history() to authenticated;
 
-create or replace function public.save_own_medical_history(
+drop function if exists public.save_own_medical_history(text, text, text, text, text, text);
+create function public.save_own_medical_history(
   allergies text,
   dietary_restrictions text,
   conditions text,
   current_medications text,
   relevant_history text,
-  other_information text
+  other_information text,
+  confirm_truth boolean
 )
 returns void
 language plpgsql
@@ -1317,6 +1324,10 @@ security definer
 set search_path = ''
 as $$
 begin
+  if confirm_truth is not true then
+    raise exception 'Patient confirmation is required before submitting the questionnaire';
+  end if;
+
   if (select auth.uid()) is null
      or not (select public.current_user_has_role('client')) then
     raise exception 'A patient account is required to update this information';
@@ -1342,12 +1353,12 @@ begin
 
   insert into public.patient_medical_histories (
     patient_id, allergies, dietary_restrictions, conditions,
-    current_medications, relevant_history, other_information, updated_at
+    current_medications, relevant_history, other_information, updated_at, confirmed_at
   )
   values (
     (select auth.uid()), coalesce(allergies, ''), coalesce(dietary_restrictions, ''),
     coalesce(conditions, ''), coalesce(current_medications, ''),
-    coalesce(relevant_history, ''), coalesce(other_information, ''), now()
+    coalesce(relevant_history, ''), coalesce(other_information, ''), now(), now()
   )
   on conflict (patient_id) do update
   set allergies = excluded.allergies,
@@ -1356,12 +1367,13 @@ begin
       current_medications = excluded.current_medications,
       relevant_history = excluded.relevant_history,
       other_information = excluded.other_information,
-      updated_at = now();
+      updated_at = now(),
+      confirmed_at = now();
 end;
 $$;
 
-revoke all on function public.save_own_medical_history(text, text, text, text, text, text) from public, anon;
-grant execute on function public.save_own_medical_history(text, text, text, text, text, text) to authenticated;
+revoke all on function public.save_own_medical_history(text, text, text, text, text, text, boolean) from public, anon;
+grant execute on function public.save_own_medical_history(text, text, text, text, text, text, boolean) to authenticated;
 
 create or replace function public.read_medical_history_for_appointment(target_appointment_id bigint)
 returns table (
