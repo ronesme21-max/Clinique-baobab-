@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 40" role="img" aria-labelledby="title">
+  <title id="title">Visa et Mastercard</title>
+  <rect width="116" height="40" rx="8" fill="#fff"/>
+  <text x="5" y="25" fill="#1a1f71" font-family="Arial,sans-serif" font-size="17" font-style="italic" font-weight="700">VISA</text>
+  <circle cx="78" cy="20" r="12" fill="#eb001b"/>
+  <circle cx="94" cy="20" r="12" fill="#f79e1b" fill-opacity=".92"/>
+</svg>

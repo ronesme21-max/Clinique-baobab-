@@ -42,7 +42,8 @@
     .payment-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; margin: 12px 0; }
     .payment-method { position: relative; }
     .payment-method input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-    .payment-method span { display: grid; min-height: 60px; align-content: center; padding: 12px; border: 1px solid var(--line); border-radius: 9px; font-weight: 700; cursor: pointer; }
+    .payment-method > span { display: grid; min-height: 70px; justify-items: center; align-content: center; gap: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; font-weight: 700; cursor: pointer; }
+    .payment-method img { width: auto; height: 28px; max-width: 100%; }
     .payment-method input:checked + span { border-color: var(--green); outline: 2px solid var(--green); background: #edf5ef; }
     .payment-method input:focus-visible + span { outline: 3px solid #75b8a0; outline-offset: 2px; }
     .payment-summary { display: flex; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 8px; background: #edf5ef; }
@@ -101,15 +102,15 @@
           <div class="payment-methods">
             <label class="payment-method">
               <input type="radio" name="demo-payment-method" value="Wave" checked>
-              <span>Wave</span>
+              <span><img src="./images/wave.svg" alt=""><span>Wave</span></span>
             </label>
             <label class="payment-method">
               <input type="radio" name="demo-payment-method" value="Orange Money">
-              <span>Orange Money</span>
+              <span><img src="./images/orange-money.svg" alt=""><span>Orange Money</span></span>
             </label>
             <label class="payment-method">
               <input type="radio" name="demo-payment-method" value="Carte bancaire">
-              <span>Carte bancaire</span>
+              <span><img src="./images/card-payment.svg" alt=""><span>Carte bancaire</span></span>
             </label>
           </div>
         </fieldset>
@@ -119,6 +120,19 @@
         </div>
         <p><button class="action primary" id="demo-pay-button" type="button">Continuer avec Wave</button></p>
         <p class="muted">Aucun paiement ne sera réalisé. Les paiements réels nécessitent encore un prestataire agréé et sa configuration côté serveur.</p>
+        <h2>Formulaires patient à télécharger</h2>
+        <div class="grid">
+          <article class="item">
+            <h3>Questionnaire médical</h3>
+            <p>Antécédents, allergies, traitements et informations utiles à la consultation.</p>
+            <p><a href="./documents/questionnaire-patient.pdf" download>Télécharger le questionnaire (PDF)</a></p>
+          </article>
+          <article class="item">
+            <h3>Consentement relatif aux données</h3>
+            <p>Modèle à faire valider par la clinique avant toute utilisation réelle.</p>
+            <p><a href="./documents/consentement-donnees-patient.pdf" download>Télécharger le consentement (PDF)</a></p>
+          </article>
+        </div>
         <h2>Antécédents fictifs</h2>
         <div class="grid">
           <article class="item"><h3>Allergies</h3><p>Exemple : aucune allergie déclarée.</p></article>
