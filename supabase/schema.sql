@@ -346,6 +346,40 @@ create policy "Data protection officers can read the access log"
     )
   );
 
+create or replace function public.get_medical_record_access_log()
+returns table (
+  medical_record_id bigint,
+  patient_name text,
+  actor_name text,
+  accessed_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (select public.current_user_has_role('data_protection_officer')) then
+    raise exception 'Only data protection officers can read the medical record access log';
+  end if;
+
+  return query
+  select
+    access_log.medical_record_id,
+    patient.full_name,
+    actor.full_name,
+    access_log.accessed_at
+  from public.medical_record_access_log access_log
+  join public.profiles patient on patient.id = access_log.patient_id
+  join public.profiles actor on actor.id = access_log.actor_id
+  order by access_log.accessed_at desc
+  limit 100;
+end;
+$$;
+
+revoke all on function public.get_medical_record_access_log() from public, anon;
+grant execute on function public.get_medical_record_access_log() to authenticated;
+
 create or replace function public.prevent_medical_access_log_changes()
 returns trigger
 language plpgsql
@@ -723,6 +757,12 @@ create policy "Practitioners can view their own appointment slots"
         and user_id = (select auth.uid())
     )
   );
+
+drop policy if exists "Directors can view appointment slots" on public.appointment_slots;
+create policy "Directors can view appointment slots"
+  on public.appointment_slots for select
+  to authenticated
+  using ((select public.current_user_has_role('director')));
 
 drop policy if exists "Clients and assigned staff can view appointment requests" on public.appointment_requests;
 create policy "Clients and assigned staff can view appointment requests"

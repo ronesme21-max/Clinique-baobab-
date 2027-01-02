@@ -735,6 +735,33 @@
         return;
       }
 
+      const { data: openSlots, error: openSlotsError } = await supabaseClient
+        .from("appointment_slots")
+        .select("practitioner_directory_id, starts_at")
+        .eq("status", "open")
+        .gt("starts_at", new Date().toISOString())
+        .order("starts_at");
+      if (openSlotsError) {
+        setMessage(dashboardMessage, "Impossible de charger les disponibilités des praticiens.", "error");
+        console.error("Director practitioner availability load failed:", openSlotsError.message);
+        return;
+      }
+
+      dashboardContent.append(makeElement("h2", "Activité et disponibilités des praticiens"));
+      const activityList = document.createElement("ul");
+      activityList.className = "list";
+      for (const practitioner of practitioners) {
+        const practitionerSlots = openSlots.filter((slot) => slot.practitioner_directory_id === practitioner.id);
+        const details = [
+          `Rôle : Praticien · ${practitioner.specialty}`,
+          practitionerSlots.length
+            ? `Créneau ouvert : ${practitionerSlots.map((slot) => formatDate(slot.starts_at)).join(" · ")}`
+            : "Créneau ouvert : non"
+        ];
+        activityList.append(makeListItem(practitioner.full_name, details));
+      }
+      dashboardContent.append(activityList);
+
       dashboardContent.append(makeElement("h2", "Lier les comptes praticiens à l’annuaire"));
       const usedPractitionerAccounts = new Set(
         practitioners.map((practitioner) => practitioner.user_id).filter(Boolean)
@@ -790,11 +817,7 @@
     }
 
     async function loadDataProtectionDashboard() {
-      const { data, error } = await supabaseClient
-        .from("medical_record_access_log")
-        .select("id, medical_record_id, patient_id, actor_id, accessed_at")
-        .order("accessed_at", { ascending: false })
-        .limit(100);
+      const { data, error } = await supabaseClient.rpc("get_medical_record_access_log");
 
       if (error) {
         setMessage(dashboardMessage, "Impossible de charger le journal d’accès.", "error");
@@ -807,10 +830,9 @@
       list.className = "list";
       for (const entry of data) {
         list.append(makeListItem(
-          `Dossier ${entry.medical_record_id}`,
+          `Dossier ${entry.medical_record_id} · ${entry.patient_name}`,
           [
-            `Patient : ${entry.patient_id}`,
-            `Compte ayant consulté : ${entry.actor_id}`,
+            `Ouvert par : ${entry.actor_name}`,
             formatDate(entry.accessed_at)
           ]
         ));

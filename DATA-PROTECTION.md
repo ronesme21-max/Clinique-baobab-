@@ -11,7 +11,7 @@ Ce document décrit les données et les règles d’accès demandées pour la pl
 | Dossier médical | Notes rédigées après une consultation | Praticien qui suit le patient uniquement |
 | Antécédents médicaux | Allergies, restrictions alimentaires, pathologies, traitements et antécédents pertinents | Patient concerné; praticien assigné uniquement après accord explicite |
 | Consentement | Version du texte accepté, date et heure de l’accord, éventuel retrait | Patient concerné; personnel autorisé selon le besoin opérationnel |
-| Journal d’accès médical | Dossier ou antécédents consultés, rendez-vous associé, compte ayant consulté, date et heure | Délégué à la protection des données |
+| Journal d’accès médical | Dossier ou antécédents consultés, rendez-vous associé, compte ayant consulté, date et heure; l’espace de protection des données affiche le nom du patient et du praticien pour les ouvertures de dossier | Délégué à la protection des données |
 | Paiement | Montant, état et référence de transaction; pas de numéro de carte stocké par la clinique | Patient concerné et direction pour le suivi du paiement |
 
 Les messages de rappel par SMS ou e-mail ne doivent contenir que les informations nécessaires au rappel, jamais une note médicale ni le motif détaillé de consultation.

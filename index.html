@@ -593,7 +593,7 @@
       appointmentMessage.dataset.status = status;
     }
 
-    function renderCatalog(services, practitioners) {
+    function renderCatalog(services, practitioners, slots = null) {
       serviceCatalog.replaceChildren();
       practitionerList.replaceChildren();
 
@@ -622,7 +622,22 @@
         name.textContent = practitioner.full_name;
         const specialty = document.createElement("span");
         specialty.textContent = practitioner.specialty;
-        item.append(name, specialty);
+        const availability = document.createElement("span");
+        if (slots === null) {
+          availability.textContent = "Disponibilités non synchronisées";
+        } else {
+          const practitionerSlots = slots.filter((slot) => slot.practitioner_directory_id === practitioner.id);
+          availability.textContent = practitionerSlots.length
+            ? `Créneau${practitionerSlots.length > 1 ? "x" : ""} ouvert${practitionerSlots.length > 1 ? "s" : ""} : ${practitionerSlots.map((slot) =>
+              new Intl.DateTimeFormat("fr-FR", {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: "Africa/Dakar"
+              }).format(new Date(slot.starts_at))
+            ).join(" · ")}`
+            : "Aucun créneau ouvert pour le moment";
+        }
+        item.append(name, specialty, availability);
         practitionerList.append(item);
       }
     }
@@ -714,6 +729,26 @@
       } else {
         renderCatalog(serviceResult.data, practitionerResult.data);
         populateServiceOptions(serviceResult.data);
+      }
+      const { data: openSlots, error: openSlotsError } = await supabaseClient
+        .from("appointment_slots")
+        .select("practitioner_directory_id, starts_at")
+        .eq("status", "open")
+        .gt("starts_at", new Date().toISOString())
+        .order("starts_at");
+      if (openSlotsError) {
+        catalogMessage.textContent = "Le catalogue est affiché, mais les disponibilités des praticiens n’ont pas pu être synchronisées.";
+        console.error("Public practitioner availability load failed:", openSlotsError.message);
+        renderCatalog(
+          serviceResult.error ? publicServices : serviceResult.data,
+          practitionerResult.error ? publicPractitioners : practitionerResult.data
+        );
+      } else {
+        renderCatalog(
+          serviceResult.error ? publicServices : serviceResult.data,
+          practitionerResult.error ? publicPractitioners : practitionerResult.data,
+          openSlots
+        );
       }
 
       const loadAppointmentSlots = async () => {
