@@ -127,7 +127,38 @@
       }).format(new Date(value));
     }
 
-    async function loadMedicalHistorySection(user) {
+    function downloadPatientDossier(user, fullName, history, historyConsent, patientConsent) {
+      const fields = [
+        ["allergies", "Allergies et réactions connues"],
+        ["dietary_restrictions", "Restrictions alimentaires"],
+        ["conditions", "Pathologies et problèmes de santé connus"],
+        ["current_medications", "Médicaments et traitements en cours"],
+        ["relevant_history", "Antécédents médicaux ou chirurgicaux pertinents"],
+        ["other_information", "Autres informations utiles au suivi"]
+      ];
+      const lines = [
+        "DOSSIER PATIENT — CLINIQUE BAOBAB",
+        `Patient : ${fullName}`,
+        `E-mail : ${user.email ?? "non renseigné"}`,
+        `Questionnaire mis à jour le : ${formatDate(history.updated_at)}`,
+        "",
+        "CONSENTEMENTS",
+        `Données de santé : ${patientConsent ? `accord ${patientConsent.policy_version} enregistré le ${formatDate(patientConsent.consented_at)}` : "aucun accord actif"}`,
+        `Antécédents médicaux : ${historyConsent ? `accord ${historyConsent.policy_version} enregistré le ${formatDate(historyConsent.consented_at)}` : "accord retiré ou absent"}`,
+        "",
+        "QUESTIONNAIRE MÉDICAL",
+        ...fields.flatMap(([key, label]) => ["", `${label} :`, history[key] || "Non renseigné"])
+      ];
+      const file = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `dossier-patient-${new Date().toISOString().slice(0, 10)}.txt`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function loadMedicalHistorySection(user, fullName, patientConsent) {
       const { data: consents, error: consentError } = await supabaseClient
         .from("patient_medical_history_consents")
         .select("id, policy_version, consented_at, withdrawn_at")
@@ -148,10 +179,10 @@
 
       const activeConsent = consents.find((consent) => !consent.withdrawn_at);
       const history = historyRows?.[0];
-      dashboardContent.append(makeElement("h2", "Mes antécédents médicaux"));
+      dashboardContent.append(makeElement("h2", "Questionnaire médical en ligne"));
       dashboardContent.append(makeElement(
         "p",
-        "Ces informations sont facultatives et servent au suivi médical. Seul le praticien qui vous suit peut les consulter; chaque accès est journalisé."
+        "Remplissez le questionnaire ici. Après l’enregistrement, vous pourrez télécharger votre dossier patient. Ces informations sont facultatives; seul le praticien qui vous suit peut les consulter et chaque accès est journalisé."
       ));
 
       const fields = [
@@ -167,6 +198,15 @@
         for (const [key, label] of fields) {
           if (history[key]) dashboardContent.append(makeListItem(label, [history[key]]));
         }
+      }
+
+      if (history) {
+        const downloadButton = makeElement("button", "Télécharger mon dossier patient", "secondary");
+        downloadButton.type = "button";
+        downloadButton.addEventListener("click", () => {
+          downloadPatientDossier(user, fullName, history, activeConsent, patientConsent);
+        });
+        dashboardContent.append(downloadButton);
       }
 
       if (!activeConsent) {
@@ -218,7 +258,7 @@
           historyForm.append(label);
           controls.set(key, textarea);
         }
-        const saveButton = makeElement("button", "Enregistrer mes antécédents");
+        const saveButton = makeElement("button", "Terminer et enregistrer le questionnaire");
         saveButton.type = "submit";
         historyForm.append(saveButton);
         historyForm.addEventListener("submit", async (event) => {
@@ -239,7 +279,7 @@
             console.error("Patient medical history save failed:", saveError.message);
             return;
           }
-          setMessage(dashboardMessage, "Vos antécédents médicaux ont été enregistrés.", "success");
+          setMessage(dashboardMessage, "Vos réponses sont enregistrées. Vous pouvez télécharger votre dossier patient.", "success");
           await loadDashboard(user);
         });
         dashboardContent.append(historyForm);
@@ -264,7 +304,7 @@
       }
     }
 
-    async function loadClientDashboard(user) {
+    async function loadClientDashboard(user, fullName) {
       const { data, error } = await supabaseClient
         .from("appointment_requests")
         .select("id, service, preferred_date, preferred_time, status, requested_at, deposit_due_fcfa, deposit_paid, refund_status")
@@ -332,7 +372,7 @@
       }
 
       const activeConsent = consents.find((consent) => !consent.withdrawn_at);
-      dashboardContent.append(makeElement("h2", "Données de santé et consentement"));
+      dashboardContent.append(makeElement("h2", "Formulaire de consentement au dossier patient"));
       if (activeConsent) {
         dashboardContent.append(makeElement("p", `Consentement ${activeConsent.policy_version} enregistré le ${formatDate(activeConsent.consented_at)}.`));
         const withdrawButton = makeElement("button", "Retirer mon consentement", "secondary");
@@ -382,7 +422,7 @@
         });
         dashboardContent.append(consentForm);
       }
-      await loadMedicalHistorySection(user);
+      await loadMedicalHistorySection(user, fullName, activeConsent);
     }
 
     async function updateAppointmentStatus(id, status) {
@@ -910,7 +950,7 @@
       document.getElementById("dashboard-description").textContent = `${title} · ${description}`;
       setMessage(dashboardMessage, "");
 
-      if (profile.role === "client") await loadClientDashboard(user);
+      if (profile.role === "client") await loadClientDashboard(user, profile.full_name);
       else if (profile.role === "practitioner") await loadPractitionerDashboard(user);
       else if (profile.role === "director") await loadDirectorDashboard(user);
       else if (profile.role === "data_protection_officer") await loadDataProtectionDashboard();
